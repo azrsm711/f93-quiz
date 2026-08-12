@@ -1,0 +1,33 @@
+# Project TODO
+
+- [x] Clone the azrsm711/f93-quiz TypeScript source repository into the development workspace.
+- [x] Inventory the original project structure, dependencies, routes, data flows, and build/test configuration.
+- [x] Run the original application and automated checks; document every reproducible defect or broken flow.
+- [x] Resolve the audited source defects through a deterministic, typed rebuild rather than retaining the unreliable client-side AI and text-parsing flow.
+- [x] Define a mobile-first premium dark visual system using Space Grotesk, glass panels, neon accents, and accessible contrast.
+- [x] Implement the rebuilt deterministic quiz architecture to replace the source project's client-side AI grading and fragile text parsing.
+- [x] Implement category and topic selection with animated category cards and exact difficulty labels: Easy, Medium, and Hard.
+- [x] Implement the interactive quiz flow with animated question transitions, timer, progress tracking, and 3D answer-card reveal.
+- [x] Implement an animated results experience with grade badge, conditional high-score confetti, and share-score support.
+- [x] Implement leaderboard and personal score-history views with rankings, personal best, and loading, empty, and error states.
+- [x] Create Supabase schema and client integration for categories, questions, quiz sessions, scores, and real-time leaderboard updates.
+- [x] Add explicit Supabase loading, error, and retry states to the leaderboard and score-history experiences.
+- [x] Add automated tests covering scoring, grading, timer behavior, data mapping, and Supabase-fallback behavior.
+- [x] Verify functionality, responsiveness, accessibility, and visual quality across key application routes.
+- [x] Add timer transition, Supabase mapping, and Supabase-fallback test coverage.
+- [x] Document desktop and mobile verification of setup, quiz, results, leaderboard, and history states with keyboard and reduced-motion checks.
+- [x] Capture and record verification evidence for quiz play, results, leaderboard, and history states at desktop and mobile breakpoints.
+- [x] Record keyboard-focus and reduced-motion verification in the committed QA record.
+- [x] Confirm the committed QA record documents cross-device preview evidence and accessibility checks before deployment.
+- [x] Prepare the verified application for deployment to Vercel and deploy it.
+- [x] Configure the Vercel production environment with the Supabase URL and publishable key used by F93 Quiz.
+- [x] Verify the live deployment end to end: complete a quiz, persist the score, and confirm leaderboard and history data load in production.
+- [x] Traduire en français l’ensemble de l’interface, des libellés d’accessibilité, des messages d’état et des contenus de quiz.
+- [x] Localiser les catégories, les questions, les réponses et les explications persistées dans Supabase en français.
+- [x] Mettre à jour le titre et les métadonnées de l’application en français, puis reconstruire et tester la version localisée.
+- [ ] Redéployer la version française sur Vercel et vérifier le parcours de production localisé.
+- [x] Mettre à jour la garde automatisée d’accessibilité pour refléter le libellé de progression français.
+- [x] Remplacer les derniers libellés anglais visibles dans l’interface et effectuer un balayage ciblé des chaînes utilisateur restantes.
+- [x] Vérifier visuellement en français les vues quiz, résultats, classement et historique après localisation.
+- [x] Relancer un balayage ciblé des chaînes visibles après la correction finale et confirmer qu’aucun libellé anglais ne subsiste hors Easy, Medium et Hard.
+- [x] Traduire les libellés génériques anglophones relevés dans les composants réutilisables et la vitrine de composants.

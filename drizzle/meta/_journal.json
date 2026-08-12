@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1786523033738,
+      "tag": "0000_light_masked_marvel",
+      "breakpoints": true
+    }
+  ]
+}
