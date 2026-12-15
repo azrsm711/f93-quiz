@@ -88,7 +88,13 @@ export default function Hero3D() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
-  const use3D = webgl && !reduceMotion;
+  // Phones and data-saver get the drawn illustration (it still floats): the WebGL scene costs battery and data there.
+  const [roomy] = useState(() => {
+    if (typeof window === "undefined") return true;
+    const saveData = Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
+    return !saveData && !window.matchMedia?.("(max-width: 640px), (max-height: 500px)").matches;
+  });
+  const use3D = webgl && !reduceMotion && roomy;
 
   return (
     <div ref={holder} className="hero-stage" aria-hidden="true">
