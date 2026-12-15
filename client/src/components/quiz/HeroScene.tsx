@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 /**
@@ -52,9 +52,10 @@ function makeCardTexture(label: string, color: string) {
   return texture;
 }
 
-function QuestionCard({ spec }: { spec: CardSpec }) {
+function QuestionCard({ spec, fontsReady }: { spec: CardSpec; fontsReady: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
-  const texture = useMemo(() => makeCardTexture(spec.label, spec.color), [spec.label, spec.color]);
+  // Re-draw once the display font is available so labels use Space Grotesk.
+  const texture = useMemo(() => makeCardTexture(spec.label, spec.color), [spec.label, spec.color, fontsReady]);
   useEffect(() => () => texture?.dispose(), [texture]);
 
   useFrame(({ clock }) => {
@@ -163,6 +164,14 @@ function PointerRig() {
 }
 
 export default function HeroScene({ active }: { active: boolean }) {
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+    if (!fonts?.load) { setFontsReady(true); return; }
+    fonts.load("700 150px 'Space Grotesk'").catch(() => undefined).finally(() => { if (!cancelled) setFontsReady(true); });
+    return () => { cancelled = true; };
+  }, []);
   return (
     <Canvas
       className="hero-canvas"
@@ -176,7 +185,7 @@ export default function HeroScene({ active }: { active: boolean }) {
       <pointLight position={[4, 3, 4]} intensity={40} color="#42e8ff" />
       <pointLight position={[-4, -2, 3]} intensity={30} color="#ff7cd9" />
       <KnowledgeCore />
-      {CARD_SPECS.map((spec) => <QuestionCard key={spec.label} spec={spec} />)}
+      {CARD_SPECS.map((spec) => <QuestionCard key={spec.label} spec={spec} fontsReady={fontsReady} />)}
       <Sparks />
       <PointerRig />
     </Canvas>

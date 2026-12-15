@@ -11,6 +11,7 @@ import StepArt, { type StepArtKind } from "@/components/quiz/StepArt";
 import Podium from "@/components/quiz/Podium";
 import ScoreSparkline from "@/components/quiz/ScoreSparkline";
 import { AnimatedCounter, Reveal, ScrollProgress } from "@/components/quiz/motion";
+import { Magnetic, TiltCard } from "@/components/quiz/interactive";
 import { deterministicSessionQuestions, formatDuration, gradeForScore, isHighScore, percentageFor, tickCountdown, type Difficulty, type QuizQuestion, type ScoreRecord } from "@shared/quiz";
 
 type View = "setup" | "play" | "results" | "leaderboard" | "history";
@@ -86,6 +87,8 @@ export default function Home() {
     }
   }, [records]);
 
+  const playerNameRef = useRef(playerName);
+  playerNameRef.current = playerName;
   const firstViewRender = useRef(true);
   useEffect(() => {
     if (firstViewRender.current) { firstViewRender.current = false; return; }
@@ -111,7 +114,10 @@ export default function Home() {
   useEffect(() => {
     void loadRemoteData();
     const unsubscribe = subscribeToLeaderboard(
-      (record) => setRecords((current) => current.some((item) => item.id === record.id) ? current : [record, ...current]),
+      (record) => {
+        setRecords((current) => current.some((item) => item.id === record.id) ? current : [record, ...current]);
+        if (record.playerName !== playerNameRef.current) toast(`${record.playerName} vient de terminer une série`, { description: `${percentageFor(record.score, record.total)} % de précision · classement mis à jour`, duration: 3500 });
+      },
       () => setDataStatus("error"),
     );
     return unsubscribe;
@@ -199,7 +205,7 @@ export default function Home() {
   useEffect(() => {
     if (view === "results" && isHighScore(score, sessionQuestions.length || 5)) {
       const timer = window.setTimeout(() => {
-        confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#33e6ff", "#9c7cff", "#ff54ca", "#f8fbff"] });
+        confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#33e6ff", "#9c7cff", "#ff54ca", "#f8fbff"], disableForReducedMotion: true });
       }, 420);
       return () => window.clearTimeout(timer);
     }
@@ -318,12 +324,13 @@ export default function Home() {
         {view === "setup" && (
           <motion.section key="setup" className="setup-flow" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.38 }}>
             <section className="hero-band" aria-labelledby="hero-title">
+              <div className="hero-floor" aria-hidden="true" />
               <div className="hero-copy">
                 <p className="eyebrow"><Zap size={14} /> Révision clinique ciblée</p>
                 <h1 id="hero-title">Affûtez votre jugement.<br /><span>Maîtrisez la prochaine question.</span></h1>
                 <p className="hero-summary">Une expérience de quiz précise pour réviser avec calme et efficacité. Choisissez une catégorie, réglez le niveau, puis lancez une série ciblée de cinq questions.</p>
                 <div className="hero-actions">
-                  <button className="launch-button hero-cta" onClick={() => scrollToId("configurer")}>Configurer ma série <ArrowRight size={18} /></button>
+                  <Magnetic><button className="launch-button hero-cta" onClick={() => scrollToId("configurer")}>Configurer ma série <ArrowRight size={18} /></button></Magnetic>
                   <button className="secondary-button hero-secondary" onClick={() => setView("leaderboard")}><Trophy size={16} />Voir le classement</button>
                 </div>
                 <div className="hero-metrics">
@@ -342,7 +349,8 @@ export default function Home() {
             </Reveal>
 
             <section className="console-band" id="configurer" aria-label="Préparer la série">
-              <Reveal className="launch-console glass-panel">
+              <Reveal className="console-reveal">
+                <TiltCard className="launch-console glass-panel" max={3}>
                 <div className="console-head"><div><span className="console-kicker">Nouvelle session ciblée</span><h2>Préparez votre série</h2></div><span className="pulse-chip">Prêt</span></div>
                 <label className="field-label" htmlFor="player-name">Identité du joueur</label>
                 <input id="player-name" className="player-input" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={30} placeholder="Votre nom" />
@@ -356,12 +364,13 @@ export default function Home() {
                   {difficultyOptions.map((option) => <button key={option.value} role="radio" aria-checked={difficulty === option.value} className={difficulty === option.value ? "difficulty-selected" : ""} onClick={() => setDifficulty(option.value)}><strong>{option.value}</strong><small>{option.caption}</small></button>)}
                 </div>
                 <button className="launch-button" onClick={() => void beginQuiz()} disabled={isStarting}>{isStarting ? "Préparation de votre série…" : "Démarrer une série de 5 questions"} <ArrowRight size={18} /></button>
+                </TiltCard>
               </Reveal>
               <div className="steps-panel">
                 <p className="eyebrow">Comment ça marche</p>
                 <h2>Trois gestes, une révision nette.</h2>
                 <ol className="steps-list">
-                  {howItWorks.map((step, index) => <Reveal as="li" key={step.title} delay={index * 0.08} className="step-card"><span className="step-index">0{index + 1}</span><StepArt kind={step.art} /><div><strong>{step.title}</strong><p>{step.text}</p></div></Reveal>)}
+                  {howItWorks.map((step, index) => <Reveal as="li" key={step.title} delay={index * 0.08}><TiltCard className="step-card" max={5}><span className="step-index">0{index + 1}</span><StepArt kind={step.art} /><div><strong>{step.title}</strong><p>{step.text}</p></div></TiltCard></Reveal>)}
                 </ol>
               </div>
             </section>
@@ -427,7 +436,7 @@ export default function Home() {
               <p className="result-message">{grade.message}</p>
               <div className="result-stats"><span><strong><AnimatedCounter value={resultPercentage} suffix="%" /></strong>précision</span><span><strong>{formatDuration(elapsedSeconds)}</strong>temps de concentration</span><span><strong>{personalBest ? `${percentageFor(personalBest.score, personalBest.total)}%` : "—"}</strong>meilleur score</span></div>
               {isHighScore(score, sessionQuestions.length) && <div className="high-score-banner"><Sparkles size={17} /><span>Nouveau meilleur score détecté. Votre résultat rejoint le classement en direct.</span></div>}
-              <div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><button className="primary-button" onClick={() => void beginQuiz()}><RotateCcw size={17} />Rejouer</button></div>
+              <div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><Magnetic className="magnetic-fill"><button className="primary-button" onClick={() => void beginQuiz()}><RotateCcw size={17} />Rejouer</button></Magnetic></div>
               {answers.length > 0 && (
                 <div className="answer-review">
                   <p className="mini-label">Revoir la série</p>
