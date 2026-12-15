@@ -1,9 +1,8 @@
-import confetti from "canvas-confetti";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Activity, ArrowRight, Brain, Check, ChevronDown, ChevronLeft, Crown, Flame, History, Medal, Play, RotateCcw, Share2, Sparkles, Trophy, Users, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { createQuizSession, loadLeaderboardScores, loadQuizCategories, loadQuizQuestions, preserveLocalOnFailure, saveQuizScore, subscribeToLeaderboard } from "@/lib/supabase";
+import { createQuizSession, isSupabaseReady, loadLeaderboardScores, loadQuizCategories, loadQuizQuestions, preserveLocalOnFailure, saveQuizScore, subscribeToLeaderboard } from "@/lib/supabase";
 import { seedCategories, seedQuestions } from "@/lib/quizSeed";
 import CategoryCarousel, { iconFor } from "@/components/quiz/CategoryCarousel";
 import Hero3D from "@/components/quiz/Hero3D";
@@ -104,7 +103,8 @@ export default function Home() {
         setSelectedCategory((current) => loadedCategories.find((category) => category.id === current.id) ?? loadedCategories[0]);
       }
       if (loadedQuestions.length) setQuestionBank(loadedQuestions);
-      setRecords(loadedScores);
+      // Without a configured backend the local history is the only source: keep it instead of wiping it.
+      if (isSupabaseReady) setRecords(loadedScores);
       setDataStatus("ready");
     } catch {
       setDataStatus("error");
@@ -205,7 +205,7 @@ export default function Home() {
   useEffect(() => {
     if (view === "results" && isHighScore(score, sessionQuestions.length || 5)) {
       const timer = window.setTimeout(() => {
-        confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#33e6ff", "#9c7cff", "#ff54ca", "#f8fbff"], disableForReducedMotion: true });
+        void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#33e6ff", "#9c7cff", "#ff54ca", "#f8fbff"], disableForReducedMotion: true })).catch(() => undefined);
       }, 420);
       return () => window.clearTimeout(timer);
     }
