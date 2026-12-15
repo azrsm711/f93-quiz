@@ -1,7 +1,8 @@
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Activity, ArrowRight, Brain, Check, ChevronLeft, Clock3, Crown, History, Medal, Play, RotateCcw, Share2, Sparkles, Trophy, Users, X, Zap } from "lucide-react";
+import { Activity, ArrowRight, Brain, Check, ChevronDown, ChevronLeft, Crown, Flame, History, Medal, Play, RotateCcw, Share2, Sparkles, Trophy, Users, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 import { createQuizSession, loadLeaderboardScores, loadQuizCategories, loadQuizQuestions, preserveLocalOnFailure, saveQuizScore, subscribeToLeaderboard } from "@/lib/supabase";
 import { seedCategories, seedQuestions } from "@/lib/quizSeed";
 import CategoryCarousel, { iconFor } from "@/components/quiz/CategoryCarousel";
@@ -66,6 +67,8 @@ export default function Home() {
   const [secondsLeft, setSecondsLeft] = useState(30);
   const [elapsedSeconds, setElapsedSeconds] = useState(previewMode === "results" ? 72 : 0);
   const [records, setRecords] = useState<ScoreRecord[]>(initialRecords);
+  const [answers, setAnswers] = useState<Array<{ questionId: string; selected: string }>>([]);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [dataStatus, setDataStatus] = useState<"loading" | "ready" | "error">("loading");
@@ -148,6 +151,51 @@ export default function Home() {
     return () => window.clearInterval(interval);
   }, [view, isRevealed, currentQuestion?.id]);
 
+  // Record each revealed answer once (also covers timeouts) for the streak and the results review.
+  useEffect(() => {
+    if (view !== "play" || !isRevealed || !currentQuestion) return;
+    const questionId = currentQuestion.id;
+    const selected = selectedOption ?? "";
+    setAnswers((current) => current.some((item) => item.questionId === questionId) ? current : [...current, { questionId, selected }]);
+    const focusTimer = window.setTimeout(() => nextButton.current?.focus({ preventScroll: true }), 120);
+    return () => window.clearTimeout(focusTimer);
+  }, [view, isRevealed, currentQuestion, selectedOption]);
+
+  const streak = useMemo(() => {
+    let count = 0;
+    for (let index = answers.length - 1; index >= 0; index -= 1) {
+      const question = sessionQuestions.find((item) => item.id === answers[index].questionId);
+      if (!question || answers[index].selected !== question.correctOption) break;
+      count += 1;
+    }
+    return count;
+  }, [answers, sessionQuestions]);
+
+  // Keyboard shortcuts while playing: A–D or 1–4 to answer, Entrée / → to continue.
+  const keyActions = useRef({ choose: (_id: string) => {}, next: () => {} });
+  useEffect(() => {
+    if (view !== "play") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const question = sessionQuestions[questionIndex];
+      if (!question) return;
+      const key = event.key.toLowerCase();
+      if (!isRevealed) {
+        const byLetter = question.options.find((option) => option.id.toLowerCase() === key);
+        const byNumber = /^[1-9]$/.test(key) ? question.options[Number(key) - 1] : undefined;
+        const option = byLetter ?? byNumber;
+        if (option) { event.preventDefault(); keyActions.current.choose(option.id); }
+      } else if ((key === "enter" && target?.tagName !== "BUTTON") || key === "arrowright") {
+        event.preventDefault();
+        keyActions.current.next();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [view, isRevealed, questionIndex, sessionQuestions]);
+
   useEffect(() => {
     if (view === "results" && isHighScore(score, sessionQuestions.length || 5)) {
       const timer = window.setTimeout(() => {
@@ -169,6 +217,7 @@ export default function Home() {
       // A transient data error never blocks a focused study session.
     }
     setSessionQuestions(nextQuestions);
+    setAnswers([]);
     setQuestionIndex(0);
     setSelectedOption(null);
     setIsRevealed(false);
@@ -221,11 +270,16 @@ export default function Home() {
     setSecondsLeft(30);
   };
 
+  keyActions.current = { choose: chooseAnswer, next: advanceQuestion };
+
   const shareScore = async () => {
     const text = `J’ai obtenu ${score}/${sessionQuestions.length} (${resultPercentage} %) en ${currentCategory.name} sur F93 Quiz.`;
     try {
       if (navigator.share) await navigator.share({ title: "Résultat F93 Quiz", text });
-      else await navigator.clipboard.writeText(text);
+      else {
+        await navigator.clipboard.writeText(text);
+        toast.success("Résultat copié dans le presse-papiers.");
+      }
     } catch {
       // Deliberately silent: a cancelled native share sheet is not an application error.
     }
@@ -234,6 +288,7 @@ export default function Home() {
   const resetToSetup = () => {
     setView("setup");
     setSessionQuestions([]);
+    setAnswers([]);
     setQuestionIndex(0);
     setSelectedOption(null);
     setIsRevealed(false);
@@ -322,8 +377,15 @@ export default function Home() {
 
         {view === "play" && currentQuestion && (
           <motion.section key="play" className="play-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div className="quiz-topline"><button onClick={resetToSetup} className="back-link"><ChevronLeft size={17} />Quitter la série</button><div className="session-meta"><span>{selectedCategory.name}</span><i /> <span>{difficulty}</span></div><div className={`timer ${secondsLeft <= 8 ? "timer-urgent" : ""}`}><Clock3 size={16} />00:{secondsLeft.toString().padStart(2, "0")}</div></div>
-            <div className="progress-wrap" aria-label={`Question ${questionIndex + 1} sur ${sessionQuestions.length}`}><div className="progress-label"><span>Question {questionIndex + 1} <em>/ {sessionQuestions.length}</em></span><strong>{Math.round(((questionIndex + 1) / sessionQuestions.length) * 100)}%</strong></div><div className="progress-track"><motion.div className="progress-fill" animate={{ width: `${((questionIndex + 1) / sessionQuestions.length) * 100}%` }} /></div></div>
+            <div className="quiz-topline">
+              <button onClick={resetToSetup} className="back-link"><ChevronLeft size={17} />Quitter la série</button>
+              <div className="session-meta"><span>{selectedCategory.name}</span><i /> <span>{difficulty}</span>{streak >= 2 && <motion.span key={streak} className="streak-chip" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Flame size={13} />{streak} d’affilée</motion.span>}</div>
+              <div className={`timer ${secondsLeft <= 8 ? "timer-urgent" : ""}`} role="timer" aria-label={`Temps restant : ${secondsLeft} secondes`}>
+                <svg className="timer-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" className="timer-ring-track" /><circle cx="18" cy="18" r="15.5" className="timer-ring-fill" style={{ strokeDashoffset: `${(1 - secondsLeft / 30) * 97.4}` }} /></svg>
+                00:{secondsLeft.toString().padStart(2, "0")}
+              </div>
+            </div>
+            <div className="progress-wrap" aria-label={`Question ${questionIndex + 1} sur ${sessionQuestions.length}`}><div className="progress-label"><span>Question {questionIndex + 1} <em>/ {sessionQuestions.length}</em></span><strong>{Math.round(((questionIndex + 1) / sessionQuestions.length) * 100)}%</strong></div><div className="progress-track"><motion.div className="progress-fill" animate={{ width: `${((questionIndex + 1) / sessionQuestions.length) * 100}%` }} /></div><div className="progress-steps" aria-hidden="true">{sessionQuestions.map((question, index) => { const answer = answers.find((item) => item.questionId === question.id); return <span key={question.id} className={answer ? (answer.selected === question.correctOption ? "step-ok" : "step-miss") : index === questionIndex ? "step-now" : ""} />; })}</div></div>
             <AnimatePresence mode="wait">
               <motion.div key={currentQuestion.id} className="question-stage" initial={{ opacity: 0, x: 34, rotateY: 4 }} animate={{ opacity: 1, x: 0, rotateY: 0 }} exit={{ opacity: 0, x: -30, rotateY: -4 }} transition={{ type: "spring", stiffness: 260, damping: 28 }}>
                 <div className="question-label"><span>Question clinique</span><div><span className="signal-dot" /> en cours</div></div>
@@ -334,20 +396,61 @@ export default function Home() {
                     const correct = option.id === currentQuestion.correctOption;
                     const tone = isRevealed ? (correct ? "answer-correct" : selected ? "answer-incorrect" : "answer-muted") : "";
                     return <motion.button key={option.id} className={`answer-shell ${tone} ${isRevealed ? "answer-revealed" : ""}`} onClick={() => chooseAnswer(option.id)} disabled={isRevealed} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 + index * 0.06 }} whileHover={isRevealed ? undefined : { y: -4 }} whileTap={isRevealed ? undefined : { scale: 0.98 }}>
-                      <span className="answer-flipper"><span className="answer-face answer-front"><b>{option.id.toUpperCase()}</b><span>{option.label}</span><span className="answer-select">Choisir <ArrowRight size={15} /></span></span><span className="answer-face answer-back"><b>{correct ? <Check size={18} /> : selected ? <X size={18} /> : "·"}</b><span>{correct ? "Bonne réponse" : selected ? "Pas cette fois" : "Revoir"}</span><small>{correct ? currentQuestion.explanation : option.label}</small></span></span>
+                      <span className="answer-flipper"><span className="answer-face answer-front" aria-hidden={isRevealed}><b>{option.id.toUpperCase()}</b><span>{option.label}</span><span className="answer-select">Choisir <kbd>{option.id.toUpperCase()}</kbd><ArrowRight size={15} /></span></span><span className="answer-face answer-back" aria-hidden={!isRevealed}><b>{correct ? <Check size={18} /> : selected ? <X size={18} /> : "·"}</b><span>{correct ? "Bonne réponse" : selected ? "Pas cette fois" : "Revoir"}</span><small>{correct ? currentQuestion.explanation : option.label}</small></span></span>
                     </motion.button>;
                   })}
                 </div>
+                <p className="keyboard-hint">Astuce : touches <kbd>A</kbd>–<kbd>D</kbd> pour répondre, <kbd>Entrée</kbd> pour continuer.</p>
               </motion.div>
             </AnimatePresence>
-            <AnimatePresence>{isRevealed && <motion.div className={`reveal-panel ${selectedOption === currentQuestion.correctOption ? "reveal-success" : "reveal-retry"}`} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><div><span>{selectedOption === currentQuestion.correctOption ? <Check size={18} /> : <Brain size={18} />}</span><p><strong>{selectedOption === currentQuestion.correctOption ? "Compris." : selectedOption ? "Transformez l’erreur en repère." : "Temps écoulé."}</strong><small>{currentQuestion.explanation}</small></p></div><button onClick={advanceQuestion}>{questionIndex === sessionQuestions.length - 1 ? "Voir le résultat" : "Question suivante"}<ArrowRight size={17} /></button></motion.div>}</AnimatePresence>
+            <div className="sr-only" role="status" aria-live="polite">{isRevealed ? (selectedOption === currentQuestion.correctOption ? "Bonne réponse." : selectedOption ? "Réponse incorrecte." : "Temps écoulé.") : ""}</div>
+            <AnimatePresence>{isRevealed && <motion.div className={`reveal-panel ${selectedOption === currentQuestion.correctOption ? "reveal-success" : "reveal-retry"}`} initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><div><span>{selectedOption === currentQuestion.correctOption ? <Check size={18} /> : <Brain size={18} />}</span><p><strong>{selectedOption === currentQuestion.correctOption ? "Compris." : selectedOption ? "Transformez l’erreur en repère." : "Temps écoulé."}</strong><small>{currentQuestion.explanation}</small></p></div><button ref={nextButton} onClick={advanceQuestion}>{questionIndex === sessionQuestions.length - 1 ? "Voir le résultat" : "Question suivante"}<ArrowRight size={17} /></button></motion.div>}</AnimatePresence>
           </motion.section>
         )}
 
         {view === "results" && (
           <motion.section key="results" className="results-layout" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
             <div className="result-orbit orbit-one" /><div className="result-orbit orbit-two" />
-            <div className="result-card glass-panel"><p className="eyebrow"><Trophy size={14} /> Série terminée</p><div className={`grade-medallion ${grade.tone}`}><Crown size={27} /><span>{grade.label}</span></div><h1><motion.span initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>{score}</motion.span><em> / {sessionQuestions.length}</em></h1><p className="result-message">{grade.message}</p><div className="result-stats"><span><strong>{resultPercentage}%</strong>précision</span><span><strong>{formatDuration(elapsedSeconds)}</strong>temps de concentration</span><span><strong>{personalBest ? `${percentageFor(personalBest.score, personalBest.total)}%` : "—"}</strong>meilleur score</span></div>{isHighScore(score, sessionQuestions.length) && <div className="high-score-banner"><Sparkles size={17} /><span>Nouveau meilleur score détecté. Votre résultat rejoint le classement en direct.</span></div>}<div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><button className="primary-button" onClick={() => void beginQuiz()}><RotateCcw size={17} />Rejouer</button></div><button className="text-button" onClick={() => setView("leaderboard")}>Voir le classement <ArrowRight size={15} /></button></div>
+            <div className="result-card glass-panel">
+              <p className="eyebrow"><Trophy size={14} /> Série terminée</p>
+              <div className="medal-scene" aria-hidden="true">
+                <div className="medal-sway">
+                <motion.div className={`medal-coin ${grade.tone}`} initial={reduceMotion ? false : { rotateY: -540, scale: 0.4, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}>
+                  <span className="medal-face medal-front"><Crown size={27} /><span>{grade.label}</span></span>
+                  <span className="medal-face medal-back"><strong>{resultPercentage}%</strong></span>
+                  <span className="medal-rim" />
+                </motion.div>
+                </div>
+              </div>
+              <p className="sr-only">Mention : {grade.label}</p>
+              <h1><AnimatedCounter value={score} duration={0.9} /><em> / {sessionQuestions.length}</em></h1>
+              <p className="result-message">{grade.message}</p>
+              <div className="result-stats"><span><strong><AnimatedCounter value={resultPercentage} suffix="%" /></strong>précision</span><span><strong>{formatDuration(elapsedSeconds)}</strong>temps de concentration</span><span><strong>{personalBest ? `${percentageFor(personalBest.score, personalBest.total)}%` : "—"}</strong>meilleur score</span></div>
+              {isHighScore(score, sessionQuestions.length) && <div className="high-score-banner"><Sparkles size={17} /><span>Nouveau meilleur score détecté. Votre résultat rejoint le classement en direct.</span></div>}
+              <div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><button className="primary-button" onClick={() => void beginQuiz()}><RotateCcw size={17} />Rejouer</button></div>
+              {answers.length > 0 && (
+                <div className="answer-review">
+                  <p className="mini-label">Revoir la série</p>
+                  {sessionQuestions.map((question, index) => {
+                    const answer = answers.find((item) => item.questionId === question.id);
+                    const isCorrect = answer?.selected === question.correctOption;
+                    const chosen = question.options.find((option) => option.id === answer?.selected);
+                    const right = question.options.find((option) => option.id === question.correctOption);
+                    return (
+                      <details key={question.id} className={`review-item ${isCorrect ? "review-ok" : "review-miss"}`}>
+                        <summary><span className="review-icon">{isCorrect ? <Check size={14} /> : <X size={14} />}</span><span className="review-q"><em>Q{index + 1}</em>{question.prompt}</span><ChevronDown className="review-chevron" size={16} /></summary>
+                        <div className="review-body">
+                          <p><span>Votre réponse</span>{chosen ? chosen.label : "Sans réponse (temps écoulé)"}</p>
+                          {!isCorrect && <p><span>Bonne réponse</span>{right?.label}</p>}
+                          <p className="review-why">{question.explanation}</p>
+                        </div>
+                      </details>
+                    );
+                  })}
+                </div>
+              )}
+              <button className="text-button" onClick={() => setView("leaderboard")}>Voir le classement <ArrowRight size={15} /></button>
+            </div>
           </motion.section>
         )}
 
