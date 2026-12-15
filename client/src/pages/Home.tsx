@@ -7,6 +7,8 @@ import { seedCategories, seedQuestions } from "@/lib/quizSeed";
 import CategoryCarousel, { iconFor } from "@/components/quiz/CategoryCarousel";
 import Hero3D from "@/components/quiz/Hero3D";
 import StepArt, { type StepArtKind } from "@/components/quiz/StepArt";
+import Podium from "@/components/quiz/Podium";
+import ScoreSparkline from "@/components/quiz/ScoreSparkline";
 import { AnimatedCounter, Reveal, ScrollProgress } from "@/components/quiz/motion";
 import { deterministicSessionQuestions, formatDuration, gradeForScore, isHighScore, percentageFor, tickCountdown, type Difficulty, type QuizQuestion, type ScoreRecord } from "@shared/quiz";
 
@@ -22,6 +24,12 @@ const howItWorks: Array<{ title: string; text: string; art: StepArtKind }> = [
   { title: "Choisissez un axe", text: "Cardio, évaluation, respiratoire, neuro ou sécurité : ciblez la notion à consolider.", art: "target" },
   { title: "Répondez sous 30 s", text: "Cinq questions chronométrées, des cartes qui se retournent pour révéler l’explication.", art: "timer" },
   { title: "Mesurez vos progrès", text: "Votre score rejoint l’historique et le classement en direct.", art: "chart" },
+];
+
+const navItems: Array<{ view: View; label: string }> = [
+  { view: "setup", label: "Jouer" },
+  { view: "leaderboard", label: "Classement" },
+  { view: "history", label: "Historique" },
 ];
 
 const scrollToId = (id: string) => {
@@ -75,6 +83,12 @@ export default function Home() {
     }
   }, [records]);
 
+  const firstViewRender = useRef(true);
+  useEffect(() => {
+    if (firstViewRender.current) { firstViewRender.current = false; return; }
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  }, [view, reduceMotion]);
+
   const loadRemoteData = useCallback(async () => {
     setDataStatus("loading");
     try {
@@ -109,6 +123,9 @@ export default function Home() {
     () => records.filter((record) => record.playerName === playerName).sort((a, b) => percentageFor(b.score, b.total) - percentageFor(a.score, a.total))[0],
     [playerName, records],
   );
+  const myRecords = useMemo(() => records.filter((record) => record.playerName === playerName), [playerName, records]);
+  const trendValues = useMemo(() => [...myRecords].sort((a, b) => a.createdAt - b.createdAt).slice(-10).map((record) => percentageFor(record.score, record.total)), [myRecords]);
+  const averageAccuracy = myRecords.length ? Math.round(myRecords.reduce((sum, record) => sum + percentageFor(record.score, record.total), 0) / myRecords.length) : 0;
   const rankedRecords = useMemo(
     () => [...records].sort((a, b) => percentageFor(b.score, b.total) - percentageFor(a.score, a.total) || a.durationSeconds - b.durationSeconds),
     [records],
@@ -234,9 +251,10 @@ export default function Home() {
           <span><strong>F93</strong><em>Quiz</em></span>
         </button>
         <nav aria-label="Navigation principale">
-          <button className={view === "setup" ? "nav-active" : ""} onClick={() => setView("setup")}>Jouer</button>
-          <button className={view === "leaderboard" ? "nav-active" : ""} onClick={() => setView("leaderboard")}>Classement</button>
-          <button className={view === "history" ? "nav-active" : ""} onClick={() => setView("history")}>Historique</button>
+          {navItems.map((item) => {
+            const active = view === item.view || (item.view === "setup" && (view === "play" || view === "results"));
+            return <button key={item.view} className={active ? "nav-active" : ""} aria-current={active ? "page" : undefined} onClick={() => setView(item.view)}>{active && <motion.span layoutId="nav-pill" className="nav-pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}<span>{item.label}</span></button>;
+          })}
         </nav>
         <div className="header-status"><span className="status-dot" />Mode étude en direct</div>
       </header>
@@ -334,11 +352,58 @@ export default function Home() {
         )}
 
         {view === "leaderboard" && (
-          <motion.section key="leaderboard" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><div className="data-heading"><div><p className="eyebrow"><Users size={14} /> Classement en direct</p><h1>Classement</h1><p>Les sessions les plus rapides et les plus précises apparaissent en premier. Les nouveaux scores s’affichent en direct.</p></div><div className="live-indicator"><span className="status-dot" />{dataStatus === "error" ? "Reconnexion requise" : dataStatus === "loading" ? "Connexion" : "Synchronisé"}</div></div><div className="leaderboard-panel glass-panel">{dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Synchronisation des derniers scores…</strong><span>Chargement des résultats actuels.</span></div> : dataStatus === "error" ? <div className="empty-state"><X size={26} /><strong>Le classement est temporairement indisponible.</strong><span>Votre historique local reste disponible. Réessayez de vous reconnecter pour actualiser le classement.</span><button className="secondary-button" onClick={() => void loadRemoteData()}>Réessayer la connexion</button></div> : rankedRecords.length === 0 ? <div className="empty-state"><Trophy size={26} /><strong>Le classement attend son premier score.</strong><span>Terminez une série ciblée pour établir la première place.</span></div> : rankedRecords.slice(0, 8).map((record, index) => { const category = categoryForId(record.categoryId); return <motion.div className={`leader-row ${record.playerName === playerName ? "leader-self" : ""}`} key={record.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.05 }}><span className="rank">{index < 3 ? <Medal size={18} /> : `0${index + 1}`}</span><span className={`row-topic ${category.accent}`}>{category.name}</span><span className="row-name">{record.playerName}</span><span className="row-score"><strong>{percentageFor(record.score, record.total)}%</strong><small>{record.score}/{record.total} · {formatDuration(record.durationSeconds)}</small></span></motion.div>})}</div></motion.section>
+          <motion.section key="leaderboard" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <div className="data-heading">
+              <div><p className="eyebrow"><Users size={14} /> Classement en direct</p><h1>Classement</h1><p>Les sessions les plus rapides et les plus précises apparaissent en premier. Les nouveaux scores s’affichent en direct.</p></div>
+              <div className="live-indicator"><span className="status-dot" />{dataStatus === "error" ? "Reconnexion requise" : dataStatus === "loading" ? "Connexion" : "Synchronisé"}</div>
+            </div>
+            {dataStatus === "ready" && rankedRecords.length > 0 && <Podium records={rankedRecords.slice(0, 3)} categoryName={(id) => categoryForId(id).name} />}
+            <div className="leaderboard-panel glass-panel">
+              {dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Synchronisation des derniers scores…</strong><span>Chargement des résultats actuels.</span></div>
+                : dataStatus === "error" ? <div className="empty-state"><X size={26} /><strong>Le classement est temporairement indisponible.</strong><span>Votre historique local reste disponible. Réessayez de vous reconnecter pour actualiser le classement.</span><button className="secondary-button" onClick={() => void loadRemoteData()}>Réessayer la connexion</button></div>
+                : rankedRecords.length === 0 ? <div className="empty-state"><Trophy size={26} /><strong>Le classement attend son premier score.</strong><span>Terminez une série ciblée pour établir la première place.</span></div>
+                : <ol className="leader-list" aria-label="Huit meilleurs scores">{rankedRecords.slice(0, 8).map((record, index) => {
+                  const category = categoryForId(record.categoryId);
+                  const percent = percentageFor(record.score, record.total);
+                  return <motion.li className={`leader-row ${record.playerName === playerName ? "leader-self" : ""}`} key={record.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: index * 0.05 }}>
+                    <span className="rank" aria-label={`Rang ${index + 1}`}>{index < 3 ? <Medal size={18} /> : `0${index + 1}`}</span>
+                    <span className={`row-topic ${category.accent}`}>{category.name}</span>
+                    <span className="row-name">{record.playerName}{record.playerName === playerName && <em className="you-tag">vous</em>}</span>
+                    <span className="row-score"><strong>{percent}%</strong><small>{record.score}/{record.total} · {formatDuration(record.durationSeconds)}</small><span className="row-meter" aria-hidden="true"><motion.i initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ delay: 0.2 + index * 0.05, duration: 0.7 }} /></span></span>
+                  </motion.li>;
+                })}</ol>}
+            </div>
+          </motion.section>
         )}
 
         {view === "history" && (
-          <motion.section key="history" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><div className="data-heading"><div><p className="eyebrow"><History size={14} /> Progression personnelle</p><h1>Votre historique de scores</h1><p>Chaque série terminée est conservée pour rendre vos progrès visibles.</p></div><button className="primary-button compact" onClick={() => setView("setup")}><Play size={16} />Démarrer une série</button></div><div className="history-grid"><div className="personal-best glass-panel"><span className="mini-label">Meilleur score</span><strong>{personalBest ? `${percentageFor(personalBest.score, personalBest.total)}%` : "—"}</strong><p>{personalBest ? `${categoryForId(personalBest.categoryId).name} · ${formatDuration(personalBest.durationSeconds)}` : "Terminez une série pour établir votre référence."}</p></div><div className="history-panel glass-panel">{dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Chargement de votre historique…</strong><span>Récupération des séries terminées.</span></div> : dataStatus === "error" ? <div className="empty-state"><X size={26} /><strong>L’historique des scores n’a pas pu être actualisé.</strong><span>Réessayez de vous reconnecter pour récupérer les dernières sessions enregistrées.</span><button className="secondary-button" onClick={() => void loadRemoteData()}>Réessayer la connexion</button></div> : records.filter((record) => record.playerName === playerName).length === 0 ? <div className="empty-state"><Activity size={26} /><strong>Votre premier résultat apparaîtra ici.</strong><span>Choisissez une catégorie et démarrez une série ciblée.</span></div> : records.filter((record) => record.playerName === playerName).map((record) => <div className="history-row" key={record.id}><span className={`row-topic ${categoryForId(record.categoryId).accent}`}>{categoryForId(record.categoryId).name}</span><div><strong>{percentageFor(record.score, record.total)}% de précision</strong><small>{new Date(record.createdAt).toLocaleDateString("fr-FR", { month: "short", day: "numeric" })} · {formatDuration(record.durationSeconds)}</small></div><span className="history-grade">{gradeForScore(record.score, record.total).label}</span></div>)}</div></div></motion.section>
+          <motion.section key="history" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <div className="data-heading">
+              <div><p className="eyebrow"><History size={14} /> Progression personnelle</p><h1>Votre historique de scores</h1><p>Chaque série terminée est conservée pour rendre vos progrès visibles.</p></div>
+              <button className="primary-button compact" onClick={() => setView("setup")}><Play size={16} />Démarrer une série</button>
+            </div>
+            <div className="history-grid">
+              <div className="history-aside">
+                <div className="personal-best glass-panel">
+                  <span className="mini-label">Meilleur score</span>
+                  <strong>{personalBest ? <AnimatedCounter value={percentageFor(personalBest.score, personalBest.total)} suffix="%" /> : "—"}</strong>
+                  <p>{personalBest ? `${categoryForId(personalBest.categoryId).name} · ${formatDuration(personalBest.durationSeconds)}` : "Terminez une série pour établir votre référence."}</p>
+                </div>
+                {myRecords.length > 0 && (
+                  <div className="trend-card glass-panel">
+                    <div className="trend-head"><span className="mini-label">Tendance récente</span><span className="trend-delta">{myRecords.length} série{myRecords.length > 1 ? "s" : ""} · moyenne <AnimatedCounter value={averageAccuracy} suffix=" %" /></span></div>
+                    <ScoreSparkline values={trendValues} label={`Précision des ${trendValues.length} dernières séries : ${trendValues.join(" %, ")} %`} />
+                  </div>
+                )}
+              </div>
+              <div className="history-panel glass-panel">
+                {dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Chargement de votre historique…</strong><span>Récupération des séries terminées.</span></div>
+                  : dataStatus === "error" ? <div className="empty-state"><X size={26} /><strong>L’historique des scores n’a pas pu être actualisé.</strong><span>Réessayez de vous reconnecter pour récupérer les dernières sessions enregistrées.</span><button className="secondary-button" onClick={() => void loadRemoteData()}>Réessayer la connexion</button></div>
+                  : myRecords.length === 0 ? <div className="empty-state"><Activity size={26} /><strong>Votre premier résultat apparaîtra ici.</strong><span>Choisissez une catégorie et démarrez une série ciblée.</span></div>
+                  : myRecords.map((record, index) => <motion.div className="history-row" key={record.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.04 }}><span className={`row-topic ${categoryForId(record.categoryId).accent}`}>{categoryForId(record.categoryId).name}</span><div><strong>{percentageFor(record.score, record.total)}% de précision</strong><small>{new Date(record.createdAt).toLocaleDateString("fr-FR", { month: "short", day: "numeric" })} · {formatDuration(record.durationSeconds)}</small></div><span className={`history-grade grade-${gradeForScore(record.score, record.total).tone}`}>{gradeForScore(record.score, record.total).label}</span></motion.div>)}
+              </div>
+            </div>
+          </motion.section>
         )}
       </AnimatePresence>
       <footer className="site-footer"><span><strong>F93</strong> Quiz · révision clinique ciblée</span><span>Illustrations et scène 3D originales, conçues pour F93 Quiz.</span></footer>

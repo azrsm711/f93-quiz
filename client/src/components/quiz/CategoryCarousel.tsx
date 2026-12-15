@@ -26,7 +26,17 @@ export default function CategoryCarousel({ categories, selectedId, onSelect }: {
   const [snapCount, setSnapCount] = useState(0);
   const [paused, setPaused] = useState(false);
   const [interacted, setInteracted] = useState(false);
+  const [onScreen, setOnScreen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
+
+  useEffect(() => {
+    const element = rootRef.current;
+    if (!element || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting), { threshold: 0.35 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const tween = useCallback((embla: EmblaApi) => {
     const engine = embla.internalEngine();
@@ -75,12 +85,12 @@ export default function CategoryCarousel({ categories, selectedId, onSelect }: {
   }, [api, tween]);
 
   useEffect(() => {
-    if (!api || paused || interacted || reduceMotion) return;
+    if (!api || paused || interacted || reduceMotion || !onScreen) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) api.scrollNext();
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [api, paused, interacted, reduceMotion]);
+  }, [api, paused, interacted, reduceMotion, onScreen]);
 
   const go = (direction: "prev" | "next") => {
     setInteracted(true);
@@ -101,6 +111,7 @@ export default function CategoryCarousel({ categories, selectedId, onSelect }: {
 
   return (
     <div
+      ref={rootRef}
       className="coverflow"
       role="region"
       aria-roledescription="carrousel"
