@@ -1,10 +1,14 @@
 import confetti from "canvas-confetti";
-import { AnimatePresence, motion } from "framer-motion";
-import { Activity, ArrowRight, Brain, Check, ChevronLeft, Clock3, Crown, Heart, History, Medal, Play, RotateCcw, Share2, ShieldCheck, Sparkles, Stethoscope, Trophy, Users, X, Zap } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { Activity, ArrowRight, Brain, Check, ChevronLeft, Clock3, Crown, History, Medal, Play, RotateCcw, Share2, Sparkles, Trophy, Users, X, Zap } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createQuizSession, loadLeaderboardScores, loadQuizCategories, loadQuizQuestions, preserveLocalOnFailure, saveQuizScore, subscribeToLeaderboard } from "@/lib/supabase";
 import { seedCategories, seedQuestions } from "@/lib/quizSeed";
-import { deterministicSessionQuestions, formatDuration, gradeForScore, isHighScore, percentageFor, tickCountdown, type Difficulty, type QuizCategory, type QuizQuestion, type ScoreRecord } from "@shared/quiz";
+import CategoryCarousel, { iconFor } from "@/components/quiz/CategoryCarousel";
+import Hero3D from "@/components/quiz/Hero3D";
+import StepArt, { type StepArtKind } from "@/components/quiz/StepArt";
+import { AnimatedCounter, Reveal, ScrollProgress } from "@/components/quiz/motion";
+import { deterministicSessionQuestions, formatDuration, gradeForScore, isHighScore, percentageFor, tickCountdown, type Difficulty, type QuizQuestion, type ScoreRecord } from "@shared/quiz";
 
 type View = "setup" | "play" | "results" | "leaderboard" | "history";
 
@@ -14,9 +18,16 @@ const difficultyOptions: Array<{ value: Difficulty; caption: string }> = [
   { value: "Hard", caption: "Épreuve sous pression" },
 ];
 
-const iconFor = (icon: QuizCategory["icon"]) => {
-  const icons = { heart: Heart, activity: Activity, brain: Brain, shield: ShieldCheck, stethoscope: Stethoscope };
-  return icons[icon];
+const howItWorks: Array<{ title: string; text: string; art: StepArtKind }> = [
+  { title: "Choisissez un axe", text: "Cardio, évaluation, respiratoire, neuro ou sécurité : ciblez la notion à consolider.", art: "target" },
+  { title: "Répondez sous 30 s", text: "Cinq questions chronométrées, des cartes qui se retournent pour révéler l’explication.", art: "timer" },
+  { title: "Mesurez vos progrès", text: "Votre score rejoint l’historique et le classement en direct.", art: "chart" },
+];
+
+const scrollToId = (id: string) => {
+  if (typeof document === "undefined") return;
+  const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 };
 
 const initialRecords = () => {
@@ -51,6 +62,11 @@ export default function Home() {
   const [isStarting, setIsStarting] = useState(false);
   const [dataStatus, setDataStatus] = useState<"loading" | "ready" | "error">("loading");
   const startedAt = useRef(0);
+  const reduceMotion = useReducedMotion();
+  const { scrollY } = useScroll();
+  const auroraOneY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : 260]);
+  const auroraTwoY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : -220]);
+  const gridY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : 120]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -208,9 +224,10 @@ export default function Home() {
 
   return (
     <main className="quiz-app-shell">
-      <div className="aurora aurora-one" />
-      <div className="aurora aurora-two" />
-      <div className="dot-matrix" />
+      <ScrollProgress />
+      <motion.div className="aurora aurora-one" style={{ y: auroraOneY }} />
+      <motion.div className="aurora aurora-two" style={{ y: auroraTwoY }} />
+      <motion.div className="dot-matrix" style={{ y: gridY }} />
       <header className="site-header glass-panel">
         <button className="brand-mark" onClick={resetToSetup} aria-label="Retour à l’accueil F93 Quiz">
           <span className="brand-orb"><Sparkles size={17} /></span>
@@ -226,44 +243,62 @@ export default function Home() {
 
       <AnimatePresence mode="wait">
         {view === "setup" && (
-          <motion.section key="setup" className="setup-layout" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.38 }}>
-            <div className="hero-copy">
-              <p className="eyebrow"><Zap size={14} /> Révision clinique ciblée</p>
-              <h1>Affûtez votre jugement.<br /><span>Maîtrisez la prochaine question.</span></h1>
-              <p className="hero-summary">Une expérience de quiz précise pour réviser avec calme et efficacité. Choisissez une catégorie, réglez le niveau, puis lancez une série ciblée de cinq questions.</p>
-              <div className="hero-metrics">
-                <span><strong>30 s</strong> par question</span><i />
-                <span><strong>5</strong> questions par série</span><i />
-                <span><strong>Direct</strong> classement actualisé</span>
+          <motion.section key="setup" className="setup-flow" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.38 }}>
+            <section className="hero-band" aria-labelledby="hero-title">
+              <div className="hero-copy">
+                <p className="eyebrow"><Zap size={14} /> Révision clinique ciblée</p>
+                <h1 id="hero-title">Affûtez votre jugement.<br /><span>Maîtrisez la prochaine question.</span></h1>
+                <p className="hero-summary">Une expérience de quiz précise pour réviser avec calme et efficacité. Choisissez une catégorie, réglez le niveau, puis lancez une série ciblée de cinq questions.</p>
+                <div className="hero-actions">
+                  <button className="launch-button hero-cta" onClick={() => scrollToId("configurer")}>Configurer ma série <ArrowRight size={18} /></button>
+                  <button className="secondary-button hero-secondary" onClick={() => setView("leaderboard")}><Trophy size={16} />Voir le classement</button>
+                </div>
+                <div className="hero-metrics">
+                  <span><strong><AnimatedCounter value={30} suffix=" s" /></strong> par question</span><i />
+                  <span><strong><AnimatedCounter value={5} /></strong> questions par série</span><i />
+                  <span><strong>Direct</strong> classement actualisé</span>
+                </div>
               </div>
-            </div>
+              <Hero3D />
+              <button className="scroll-cue" onClick={() => scrollToId("categories")} aria-label="Défiler vers les catégories"><span /></button>
+            </section>
 
-            <div className="launch-console glass-panel">
-              <div className="console-head"><div><span className="console-kicker">Nouvelle session ciblée</span><h2>Préparez votre série</h2></div><span className="pulse-chip">Prêt</span></div>
-              <label className="field-label" htmlFor="player-name">Identité du joueur</label>
-              <input id="player-name" className="player-input" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={30} placeholder="Votre nom" />
-              <div className="topic-preview">
-                <span className={`topic-icon ${currentCategory.accent}`}>{(() => { const Icon = iconFor(currentCategory.icon); return <Icon size={20} />; })()}</span>
-                <div><span>Sujet sélectionné</span><strong>{currentCategory.topic}</strong></div>
-                <span className="question-count">{currentCategory.questionCount} questions</span>
-              </div>
-              <label className="field-label">Réglage du niveau</label>
-              <div className="difficulty-picker" role="radiogroup" aria-label="Niveau de difficulté">
-                {difficultyOptions.map((option) => <button key={option.value} role="radio" aria-checked={difficulty === option.value} className={difficulty === option.value ? "difficulty-selected" : ""} onClick={() => setDifficulty(option.value)}><strong>{option.value}</strong><small>{option.caption}</small></button>)}
-              </div>
-              <button className="launch-button" onClick={() => void beginQuiz()} disabled={isStarting}>{isStarting ? "Préparation de votre série…" : "Démarrer une série de 5 questions"} <ArrowRight size={18} /></button>
-            </div>
+            <Reveal as="section" className="carousel-band" id="categories">
+              <div className="section-heading"><div><p className="eyebrow">Sélection de catégorie</p><h2>Choisissez un axe clinique</h2></div><p>Chaque catégorie ouvre un parcours d’étude ciblé. Glissez, utilisez les flèches ou le clavier.</p></div>
+              <CategoryCarousel categories={categories} selectedId={selectedCategory.id} onSelect={setSelectedCategory} />
+            </Reveal>
 
-            <div className="section-heading"><div><p className="eyebrow">Sélection de catégorie</p><h2>Choisissez un axe clinique</h2></div><p>Chaque catégorie ouvre un parcours d’étude ciblé.</p></div>
-            <div className="category-grid">
-              {categories.map((category, index) => {
-                const Icon = iconFor(category.icon);
-                const active = selectedCategory.id === category.id;
-                return <motion.button key={category.id} className={`category-card ${category.accent} ${active ? "category-active" : ""}`} onClick={() => setSelectedCategory(category)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }} whileHover={{ y: -6, rotateX: 2, rotateY: -2 }} whileTap={{ scale: 0.98 }}>
-                  <span className="category-icon"><Icon size={22} /></span><span className="category-copy"><small>{category.topic}</small><strong>{category.name}</strong><em>{category.description}</em></span><ArrowRight className="card-arrow" size={18} />
-                </motion.button>;
-              })}
-            </div>
+            <section className="console-band" id="configurer" aria-label="Préparer la série">
+              <Reveal className="launch-console glass-panel">
+                <div className="console-head"><div><span className="console-kicker">Nouvelle session ciblée</span><h2>Préparez votre série</h2></div><span className="pulse-chip">Prêt</span></div>
+                <label className="field-label" htmlFor="player-name">Identité du joueur</label>
+                <input id="player-name" className="player-input" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={30} placeholder="Votre nom" />
+                <div className="topic-preview">
+                  <span className={`topic-icon ${currentCategory.accent}`}>{(() => { const Icon = iconFor(currentCategory.icon); return <Icon size={20} />; })()}</span>
+                  <div><span>Sujet sélectionné</span><strong>{currentCategory.topic}</strong></div>
+                  <span className="question-count">{currentCategory.questionCount} questions</span>
+                </div>
+                <label className="field-label">Réglage du niveau</label>
+                <div className="difficulty-picker" role="radiogroup" aria-label="Niveau de difficulté">
+                  {difficultyOptions.map((option) => <button key={option.value} role="radio" aria-checked={difficulty === option.value} className={difficulty === option.value ? "difficulty-selected" : ""} onClick={() => setDifficulty(option.value)}><strong>{option.value}</strong><small>{option.caption}</small></button>)}
+                </div>
+                <button className="launch-button" onClick={() => void beginQuiz()} disabled={isStarting}>{isStarting ? "Préparation de votre série…" : "Démarrer une série de 5 questions"} <ArrowRight size={18} /></button>
+              </Reveal>
+              <div className="steps-panel">
+                <p className="eyebrow">Comment ça marche</p>
+                <h2>Trois gestes, une révision nette.</h2>
+                <ol className="steps-list">
+                  {howItWorks.map((step, index) => <Reveal as="li" key={step.title} delay={index * 0.08} className="step-card"><span className="step-index">0{index + 1}</span><StepArt kind={step.art} /><div><strong>{step.title}</strong><p>{step.text}</p></div></Reveal>)}
+                </ol>
+              </div>
+            </section>
+
+            <Reveal as="section" className="stats-band glass-panel" aria-label="F93 Quiz en chiffres">
+              <div><strong><AnimatedCounter value={categories.length} /></strong><span>axes cliniques</span></div>
+              <div><strong><AnimatedCounter value={questionBank.length} /></strong><span>questions disponibles</span></div>
+              <div><strong><AnimatedCounter value={records.length} /></strong><span>séries enregistrées</span></div>
+              <div><strong><AnimatedCounter value={personalBest ? percentageFor(personalBest.score, personalBest.total) : 0} suffix=" %" /></strong><span>votre meilleur score</span></div>
+            </Reveal>
           </motion.section>
         )}
 
@@ -306,6 +341,7 @@ export default function Home() {
           <motion.section key="history" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}><div className="data-heading"><div><p className="eyebrow"><History size={14} /> Progression personnelle</p><h1>Votre historique de scores</h1><p>Chaque série terminée est conservée pour rendre vos progrès visibles.</p></div><button className="primary-button compact" onClick={() => setView("setup")}><Play size={16} />Démarrer une série</button></div><div className="history-grid"><div className="personal-best glass-panel"><span className="mini-label">Meilleur score</span><strong>{personalBest ? `${percentageFor(personalBest.score, personalBest.total)}%` : "—"}</strong><p>{personalBest ? `${categoryForId(personalBest.categoryId).name} · ${formatDuration(personalBest.durationSeconds)}` : "Terminez une série pour établir votre référence."}</p></div><div className="history-panel glass-panel">{dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Chargement de votre historique…</strong><span>Récupération des séries terminées.</span></div> : dataStatus === "error" ? <div className="empty-state"><X size={26} /><strong>L’historique des scores n’a pas pu être actualisé.</strong><span>Réessayez de vous reconnecter pour récupérer les dernières sessions enregistrées.</span><button className="secondary-button" onClick={() => void loadRemoteData()}>Réessayer la connexion</button></div> : records.filter((record) => record.playerName === playerName).length === 0 ? <div className="empty-state"><Activity size={26} /><strong>Votre premier résultat apparaîtra ici.</strong><span>Choisissez une catégorie et démarrez une série ciblée.</span></div> : records.filter((record) => record.playerName === playerName).map((record) => <div className="history-row" key={record.id}><span className={`row-topic ${categoryForId(record.categoryId).accent}`}>{categoryForId(record.categoryId).name}</span><div><strong>{percentageFor(record.score, record.total)}% de précision</strong><small>{new Date(record.createdAt).toLocaleDateString("fr-FR", { month: "short", day: "numeric" })} · {formatDuration(record.durationSeconds)}</small></div><span className="history-grade">{gradeForScore(record.score, record.total).label}</span></div>)}</div></div></motion.section>
         )}
       </AnimatePresence>
+      <footer className="site-footer"><span><strong>F93</strong> Quiz · révision clinique ciblée</span><span>Illustrations et scène 3D originales, conçues pour F93 Quiz.</span></footer>
     </main>
   );
 }
