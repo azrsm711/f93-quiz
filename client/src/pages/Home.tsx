@@ -517,22 +517,35 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [examLeft]);
 
-  const togglePause = () => {
-    if (view !== "play" || isExam) return;
-    setPaused((current) => {
-      if (current) {
-        if (pauseStartedAt.current) pausedTotal.current += Date.now() - pauseStartedAt.current;
-        pauseStartedAt.current = null;
-        questionStartedAt.current = Date.now();
-        setAnnouncement("Reprise.");
-        return false;
-      }
+  const setPause = (next: boolean) => {
+    if (next === paused) return;
+    if (next) {
       pauseStartedAt.current = Date.now();
       stopSpeaking();
+      setSpeaking(false);
       setAnnouncement("Série en pause.");
-      return true;
-    });
+    } else {
+      if (pauseStartedAt.current) pausedTotal.current += Date.now() - pauseStartedAt.current;
+      pauseStartedAt.current = null;
+      questionStartedAt.current = Date.now();
+      setAnnouncement("Reprise.");
+    }
+    setPaused(next);
   };
+
+  const togglePause = () => {
+    if (view !== "play" || isExam) return;
+    setPause(!paused);
+  };
+
+  // Leaving a running series for another page pauses it (the timer would otherwise look frozen but the clock keeps going).
+  const routeRef = useRef(routeView);
+  useEffect(() => {
+    const previous = routeRef.current;
+    routeRef.current = routeView;
+    if (previous === "setup" && routeView !== "setup" && stage === "play" && session && !isExam && !isRevealed) setPause(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeView]);
 
   const toggleEliminate = (optionId: string) => {
     if (isRevealed || paused || fiftyHidden.includes(optionId)) return;
@@ -764,7 +777,7 @@ export default function Home() {
           })}
         </nav>
         <div className="header-tools">
-          <div className={`header-status ${offline ? "is-offline" : ""}`}>{offline ? <><WifiOff size={13} />Hors ligne · scores locaux</> : <><span className="status-dot" />Classement en direct</>}</div>
+          <div className={`header-status ${offline ? "is-offline" : ""}`} title={offline ? "Hors ligne : scores gardés sur cet appareil" : "Classement en direct"}>{offline ? <><WifiOff size={13} />Hors ligne · scores locaux</> : <><span className="status-dot" />Classement en direct</>}</div>
           <button type="button" className="icon-button" onClick={() => setSettingsOpen(true)} aria-label="Réglages (thème, taille du texte, sons)"><Settings size={18} /></button>
         </div>
       </header>

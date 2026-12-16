@@ -518,6 +518,80 @@ kbd { display: inline-grid; min-width: 18px; height: 18px; place-items: center; 
 }
 
 /* ===== Light theme ===== */
+/* Light theme: neutral light text of the dark design, turned dark (generated from the rules above) */
+html.light .back-link:hover,
+html.light .question-count,
+html.light .review-body p,
+html.light .secondary-button,
+html.light .text-button:hover { color: #11182d; }
+html.light .back-link,
+html.light .bank-card > p,
+html.light .best-table small,
+html.light .best-table th,
+html.light .brand-mark em,
+html.light .check-row,
+html.light .console-kicker,
+html.light .data-heading > div > p,
+html.light .difficulty-picker button,
+html.light .difficulty-picker button small,
+html.light .editor-form > label,
+html.light .editor-option > label:last-child,
+html.light .editor-row label,
+html.light .eliminate-button,
+html.light .empty-state,
+html.light .field-help,
+html.light .field-label,
+html.light .flash-face > span,
+html.light .flash-face em,
+html.light .flash-top,
+html.light .goal-card small,
+html.light .goal-line,
+html.light .hero-metrics,
+html.light .hero-summary,
+html.light .history-row small,
+html.light .keyboard-hint,
+html.light .leader-filters label,
+html.light .leitner-boxes span,
+html.light .live-indicator,
+html.light .mini-label,
+html.light .modal-note,
+html.light .mode-card small,
+html.light .pack-list small,
+html.light .pause-overlay span,
+html.light .personal-best p,
+html.light .progress-label,
+html.light .progress-label em,
+html.light .question-label,
+html.light .quiz-topline,
+html.light .rank,
+html.light .result-card h1 em,
+html.light .result-context,
+html.light .result-message,
+html.light .result-stats span,
+html.light .reveal-panel p small,
+html.light .review-body .review-why,
+html.light .review-body p span,
+html.light .review-chevron,
+html.light .review-q em,
+html.light .row-score small,
+html.light .section-heading > p,
+html.light .segmented button,
+html.light .shortcut-list dd,
+html.light .site-footer,
+html.light .site-header nav a,
+html.light .stat-name,
+html.light .stat-tiles span,
+html.light .stat-value small,
+html.light .stats-band span,
+html.light .stats-card h3 small,
+html.light .stats-empty,
+html.light .step-card p,
+html.light .study-card p,
+html.light .text-button,
+html.light .toggle-row small,
+html.light .tool-chip,
+html.light .topic-preview div span,
+html.light .trend-delta { color: #3e4a68; }
 html.light, html.light body { background: #eef2fb; }
 html.light :root, html.light { color-scheme: light; }
 html.light .quiz-app-shell { color: #141a2e; background: radial-gradient(circle at 13% -8%, #cfe0ff 0%, transparent 30%), radial-gradient(circle at 94% 8%, #f0d9ff 0%, transparent 30%), #eef2fb; }
@@ -557,7 +631,13 @@ html.light .header-status.is-offline, html.light .offline-note strong, html.ligh
 html.light .shortcut-list kbd, html.light .keyboard-hint kbd { border-color: rgba(60,80,150,.25); color: #1d2540; background: #fff; }
 html.light .inline-link { color: #0a6f8c; }
 html.light .quiz-modal::backdrop { background: rgba(30,40,70,.35); }
-html.light .coverflow-card { color: #11182d; }
+html.light .answer-picked .answer-face { border-color: #c98a00 !important; box-shadow: 0 0 0 2px rgba(201,138,0,.25); }
+html.light .progress-track, html.light .row-meter { background: rgba(40,60,140,.1); }
+html.light .difficulty-picker button { border-color: rgba(60,80,150,.18); background: rgba(255,255,255,.7); }
+html.light .difficulty-picker .difficulty-selected { color: #11182d; }
+html.light .eliminate-button { background: rgba(255,255,255,.9); border-color: rgba(60,80,150,.25); }
+html.light .pause-overlay { background: rgba(238,242,251,.7); color: #11182d; }
+html.light .review-item { border-color: rgba(60,80,150,.14); }
 
 /* ===== Print / save as PDF: results only, black on white, every review item open ===== */
 @media print {
@@ -581,3 +661,7 @@ html.light .coverflow-card { color: #11182d; }
 .source-line { display: block; margin-top: 4px; color: #8fa0bf !important; font-size: 11px !important; font-style: italic; }
 html.light .intro-card ul { color: #2b3552; }
 html.light .intro-card summary { color: #0a6f8c; }
+.answer-cell .answer-front { padding-right: 46px; }
+.best-table { table-layout: fixed; }
+.best-table th:nth-child(1) { width: 38%; }
+.best-table th:nth-child(2) { width: 22%; }
