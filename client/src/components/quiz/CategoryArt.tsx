@@ -47,6 +47,12 @@ export default function CategoryArt({ icon, className }: { icon: QuizCategory["i
           <path d="M84 60 L 96 72 L 118 48" strokeWidth="3.5" />
         </svg>
       );
+    case "layers":
+      return (
+        <svg {...common}>
+          {[0, 1, 2].map((layer) => <path key={layer} d={`M100 ${18 + layer * 26} L 168 ${44 + layer * 26} L 100 ${70 + layer * 26} L 32 ${44 + layer * 26} Z`} strokeWidth={layer === 0 ? 3 : 1.6} strokeOpacity={layer === 0 ? 1 : 0.45 - layer * 0.1} />)}
+        </svg>
+      );
     default:
       return null;
   }

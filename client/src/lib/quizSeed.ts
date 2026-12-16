@@ -1,11 +1,11 @@
-import type { QuizCategory, QuizQuestion } from "@shared/quiz";
+import { withRealCounts, type QuizCategory, type QuizQuestion } from "@shared/quiz";
 
-export const seedCategories: QuizCategory[] = [
-  { id: "cardio", name: "Cardio", topic: "Soins cardiovasculaires", description: "Rythme, perfusion et priorités cliniques.", icon: "heart", accent: "fuchsia", questionCount: 18 },
-  { id: "clinical", name: "Évaluation", topic: "Évaluation clinique", description: "Du premier constat à l’action appropriée.", icon: "stethoscope", accent: "cyan", questionCount: 16 },
-  { id: "respiratory", name: "Respiratoire", topic: "Surveillance respiratoire", description: "Signes d’alerte, oxygénation et soins respiratoires.", icon: "activity", accent: "emerald", questionCount: 14 },
-  { id: "neuro", name: "Neuro", topic: "Focus neurologique", description: "Repérage, sécurité et observations ciblées.", icon: "brain", accent: "violet", questionCount: 12 },
-  { id: "safety", name: "Sécurité", topic: "Médicaments et sécurité", description: "Les priorités qui rendent la pratique clinique fiable.", icon: "shield", accent: "amber", questionCount: 15 },
+const baseCategories: QuizCategory[] = [
+  { id: "cardio", name: "Cardio", topic: "Soins cardiovasculaires", description: "Rythme, perfusion et priorités cliniques.", icon: "heart", accent: "fuchsia", questionCount: 0 },
+  { id: "clinical", name: "Évaluation", topic: "Évaluation clinique", description: "Du premier constat à l’action appropriée.", icon: "stethoscope", accent: "cyan", questionCount: 0 },
+  { id: "respiratory", name: "Respiratoire", topic: "Surveillance respiratoire", description: "Signes d’alerte, oxygénation et soins respiratoires.", icon: "activity", accent: "emerald", questionCount: 0 },
+  { id: "neuro", name: "Neuro", topic: "Focus neurologique", description: "Repérage, sécurité et observations ciblées.", icon: "brain", accent: "violet", questionCount: 0 },
+  { id: "safety", name: "Sécurité", topic: "Médicaments et sécurité", description: "Les priorités qui rendent la pratique clinique fiable.", icon: "shield", accent: "amber", questionCount: 0 },
 ];
 
 export const seedQuestions: QuizQuestion[] = [
@@ -20,3 +20,6 @@ export const seedQuestions: QuizQuestion[] = [
   { id: "neuro-1", categoryId: "neuro", difficulty: "Medium", prompt: "Pourquoi une référence neurologique documentée est-elle importante ?", options: [{ id: "a", label: "Elle permet de comparer les changements" }, { id: "b", label: "Elle remplace les réévaluations" }, { id: "c", label: "Elle élimine le besoin d’écouter le patient" }, { id: "d", label: "Elle ne sert qu’après le congé" }], correctOption: "a", explanation: "Une référence donne à l’équipe un point de comparaison pour reconnaître et communiquer un changement neurologique significatif." },
   { id: "safety-1", categoryId: "safety", difficulty: "Hard", prompt: "Quelle étape soutient le plus une administration sécuritaire des médicaments ?", options: [{ id: "a", label: "Se fier uniquement au souvenir de l’ordonnance" }, { id: "b", label: "Vérifier le patient, l’ordonnance, le médicament, la dose, la voie et l’horaire" }, { id: "c", label: "Passer les vérifications pendant une période chargée" }, { id: "d", label: "Demander à un autre patient de confirmer l’identité" }], correctOption: "b", explanation: "Un processus de vérification structuré favorise une administration sécuritaire des médicaments et réduit les erreurs évitables." },
 ];
+
+/** Category cards show how many questions really exist in this bank (computed, never typed by hand). */
+export const seedCategories: QuizCategory[] = withRealCounts(baseCategories, seedQuestions);

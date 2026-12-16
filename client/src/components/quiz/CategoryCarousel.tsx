@@ -1,16 +1,14 @@
-import type { QuizCategory } from "@shared/quiz";
+import { questionCountLabel, type QuizCategory } from "@shared/quiz";
 import useEmblaCarousel from "embla-carousel-react";
 import { useReducedMotion } from "framer-motion";
-import { Activity, ArrowLeft, ArrowRight, Brain, Check, Heart, ShieldCheck, Stethoscope } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import CategoryArt from "./CategoryArt";
+import { iconFor } from "./categoryIcons";
 
 type EmblaApi = NonNullable<ReturnType<typeof useEmblaCarousel>[1]>;
 
-export const iconFor = (icon: QuizCategory["icon"]) => {
-  const icons = { heart: Heart, activity: Activity, brain: Brain, shield: ShieldCheck, stethoscope: Stethoscope };
-  return icons[icon];
-};
+export { iconFor };
 
 const AUTOPLAY_MS = 4200;
 
@@ -139,7 +137,7 @@ export default function CategoryCarousel({ categories, selectedId, onSelect }: {
                   <span className="coverflow-shine" aria-hidden="true" />
                   <span className="coverflow-top">
                     <span className="category-icon"><Icon size={22} /></span>
-                    <span className={`coverflow-badge ${active ? "is-on" : ""}`}>{active ? <><Check size={13} /> Sélectionnée</> : `${category.questionCount} questions`}</span>
+                    <span className={`coverflow-badge ${active ? "is-on" : ""}`}>{active ? <><Check size={13} /> Sélectionnée</> : questionCountLabel(category.questionCount)}</span>
                   </span>
                   <CategoryArt icon={category.icon} className="coverflow-art" />
                   <span className="category-copy">
