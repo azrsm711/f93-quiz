@@ -26,7 +26,7 @@ export default function Modal({ open, onClose, title, children, wide, footer }: 
   return (
     <dialog
       ref={ref}
-      className={`quiz-modal glass-panel ${wide ? "quiz-modal-wide" : ""}`}
+      className={`quiz-modal panel ${wide ? "quiz-modal-wide" : ""}`}
       aria-labelledby={titleId}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === ref.current) onClose(); }}

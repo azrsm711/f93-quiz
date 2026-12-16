@@ -12,19 +12,19 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-export function readStoredTheme(fallback: Theme = "dark"): Theme {
+export function readStoredTheme(fallback: Theme = "light"): Theme {
   const stored = readString(THEME_KEY);
   return stored === "light" || stored === "dark" ? stored : fallback;
 }
 
-export function ThemeProvider({ children, defaultTheme = "dark" }: { children: React.ReactNode; defaultTheme?: Theme }) {
+export function ThemeProvider({ children, defaultTheme = "light" }: { children: React.ReactNode; defaultTheme?: Theme }) {
   const [theme, setThemeState] = useState<Theme>(() => readStoredTheme(defaultTheme));
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle("dark", theme === "dark");
     root.classList.toggle("light", theme === "light");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#eef2fb" : "#070811");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#fffefc" : "#111a13");
     writeString(THEME_KEY, theme);
   }, [theme]);
 

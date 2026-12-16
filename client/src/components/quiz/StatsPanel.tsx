@@ -1,8 +1,22 @@
 import { percentageFor, formatDuration, type ScoreRecord } from "@shared/quiz";
+import { Award, BookOpen, Brain, CalendarCheck, ClipboardCheck, Compass, Footprints, Repeat, Sun, type LucideIcon } from "lucide-react";
 import { ACHIEVEMENTS } from "@/lib/achievements";
 import { accuracyByCategory, accuracyByDifficulty, averageSecondsPerQuestion, personalBests, totalQuestionsAnswered, type AccuracyRow } from "@/lib/history";
 import { CONFIDENCE_LABELS, type ConfidenceLog } from "@/lib/localStudy";
 import type { Confidence } from "@shared/quiz";
+
+/** Line icons for the badges (the stored badge data keeps its emoji, the interface draws these instead). */
+const BADGE_ICONS: Record<string, LucideIcon> = {
+  "first-series": Footprints,
+  perfect: Award,
+  "streak-3": Repeat,
+  "streak-5": CalendarCheck,
+  "all-categories": Compass,
+  "fifty-questions": Brain,
+  daily: Sun,
+  exam: ClipboardCheck,
+  "ten-series": BookOpen,
+};
 
 function Bars({ rows, label, empty }: { rows: Array<AccuracyRow & { name: string }>; label: string; empty: string }) {
   if (!rows.length) return <p className="stats-empty">{empty}</p>;
@@ -31,21 +45,21 @@ export default function StatsPanel({ records, categoryName, confidence, streak, 
   return (
     <div className="stats-panel">
       <div className="stat-tiles">
-        <div className="glass-panel"><strong>{records.length}</strong><span>séries</span></div>
-        <div className="glass-panel"><strong>{answered}</strong><span>réponses</span></div>
-        <div className="glass-panel"><strong>{percentageFor(correct, answered)} %</strong><span>précision globale</span></div>
-        <div className="glass-panel"><strong>{averageSecondsPerQuestion(records).toLocaleString("fr-CA")} s</strong><span>par question</span></div>
-        <div className="glass-panel"><strong>{streak} j</strong><span>série actuelle · record {bestStreak} j</span></div>
+        <div className="panel"><strong>{records.length}</strong><span>séries</span></div>
+        <div className="panel"><strong>{answered}</strong><span>réponses</span></div>
+        <div className="panel"><strong>{percentageFor(correct, answered)} %</strong><span>précision globale</span></div>
+        <div className="panel"><strong>{averageSecondsPerQuestion(records).toLocaleString("fr-CA")} s</strong><span>par question</span></div>
+        <div className="panel"><strong>{streak} j</strong><span>série actuelle · record {bestStreak} j</span></div>
       </div>
       <div className="stats-grid">
-        <section className="glass-panel stats-card"><h3>Précision par catégorie</h3><Bars rows={byCategory} label="Précision par catégorie" empty="Terminez une série pour voir vos points forts." /></section>
-        <section className="glass-panel stats-card"><h3>Précision par niveau</h3><Bars rows={byDifficulty} label="Précision par niveau" empty="Aucune donnée pour l’instant." /></section>
-        <section className="glass-panel stats-card">
+        <section className="panel stats-card"><h3>Précision par catégorie</h3><Bars rows={byCategory} label="Précision par catégorie" empty="Terminez une série pour voir vos points forts." /></section>
+        <section className="panel stats-card"><h3>Précision par niveau</h3><Bars rows={byDifficulty} label="Précision par niveau" empty="Aucune donnée pour l’instant." /></section>
+        <section className="panel stats-card">
           <h3>Calibration de la confiance</h3>
           <Bars rows={calibration} label="Précision selon votre confiance" empty="Activez « Demander ma confiance » dans les réglages pour voir si vos « sûr » sont vraiment sûrs." />
           {luckyGuesses && <p className="stats-note">Plus de la moitié de vos « devinés » sont justes : revoyez-les, ce sont des points fragiles.</p>}
         </section>
-        <section className="glass-panel stats-card">
+        <section className="panel stats-card">
           <h3>Records par catégorie et niveau</h3>
           {bests.length ? (
             <table className="best-table">
@@ -55,12 +69,13 @@ export default function StatsPanel({ records, categoryName, confidence, streak, 
           ) : <p className="stats-empty">Vos records apparaîtront après vos prochaines séries.</p>}
         </section>
       </div>
-      <section className="glass-panel stats-card">
+      <section className="panel stats-card">
         <h3>Badges <small>{earned.size} / {ACHIEVEMENTS.length}</small></h3>
         <ul className="badge-grid">
           {ACHIEVEMENTS.map((achievement) => {
             const has = earned.has(achievement.id);
-            return <li key={achievement.id} className={has ? "badge-on" : "badge-off"}><span aria-hidden="true">{achievement.emoji}</span><strong>{achievement.title}</strong><small>{achievement.description}</small><em className="sr-only">{has ? "obtenu" : "pas encore obtenu"}</em></li>;
+            const Icon = BADGE_ICONS[achievement.id] ?? Award;
+            return <li key={achievement.id} className={has ? "badge-on" : "badge-off"}><span className="badge-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.6} /></span><strong>{achievement.title}</strong><small>{achievement.description}</small><em className="sr-only">{has ? "obtenu" : "pas encore obtenu"}</em></li>;
           })}
         </ul>
       </section>

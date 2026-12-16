@@ -1,4 +1,4 @@
-import { animate, motion, useInView, useReducedMotion, useScroll, useSpring, type HTMLMotionProps } from "framer-motion";
+import { animate, motion, useInView, useReducedMotion, type HTMLMotionProps } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Fades and lifts its content into place the first time it scrolls into view. */
@@ -8,10 +8,10 @@ export function Reveal({ children, delay = 0, className, as = "div", ...rest }: 
   return (
     <Tag
       className={className}
-      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 28 }}
+      initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.2 }}
-      transition={{ duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] }}
       {...(rest as object)}
     >
       {children}
@@ -37,11 +37,4 @@ export function AnimatedCounter({ value, suffix = "", duration = 1.2, className 
   }, [inView, value, duration, reduceMotion]);
 
   return <span ref={ref} className={className}>{display}{suffix}</span>;
-}
-
-/** Thin gradient bar fixed to the top of the viewport showing page scroll. */
-export function ScrollProgress() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, { stiffness: 140, damping: 30, mass: 0.3 });
-  return <motion.div className="scroll-progress" style={{ scaleX }} aria-hidden="true" />;
 }

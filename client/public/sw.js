@@ -1,5 +1,5 @@
 /* F93 Quiz service worker: offline play once the app has been opened one time. */
-const VERSION = "f93-v1";
+const VERSION = "f93-v2";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const SHELL_URLS = ["/", "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];

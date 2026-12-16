@@ -1,5 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { Activity, ArrowRight, Bookmark, BookmarkCheck, Brain, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Crown, Download, Flag, Flame, GraduationCap, History, Image as ImageIcon, Keyboard, Layers, Medal, Pause, Play, Printer, RotateCcw, Settings, Share2, Sparkles, Target, Trash2, Trophy, Upload, Users, Volume2, WifiOff, X, Zap } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Activity, ArrowRight, Award, Bookmark, BookmarkCheck, Brain, CalendarDays, Check, ChevronDown, ChevronLeft, ClipboardList, Download, Flag, Flame, GraduationCap, Image as ImageIcon, Keyboard, Layers, Medal, Pause, Play, Printer, RotateCcw, Settings, Share2, Target, Trash2, Trophy, Upload, Volume2, WifiOff, X } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
@@ -9,8 +9,9 @@ import { iconFor } from "@/components/quiz/categoryIcons";
 import StepArt, { type StepArtKind } from "@/components/quiz/StepArt";
 import Podium from "@/components/quiz/Podium";
 import ScoreSparkline from "@/components/quiz/ScoreSparkline";
-import { AnimatedCounter, Reveal, ScrollProgress } from "@/components/quiz/motion";
-import { Magnetic, TiltCard } from "@/components/quiz/interactive";
+import { AnimatedCounter, Reveal } from "@/components/quiz/motion";
+import { BrandSprig, GradeSeal } from "@/components/quiz/Botanical";
+import HeroVisual from "@/components/quiz/HeroVisual";
 import Modal from "@/components/quiz/Modal";
 import SettingsDialog from "@/components/quiz/SettingsDialog";
 import ShortcutsDialog from "@/components/quiz/ShortcutsDialog";
@@ -35,8 +36,7 @@ import { canvasToBlob, drawShareCard, shareText } from "@/lib/shareCard";
 import { readString } from "@/lib/storage";
 import { ROUTES, viewForPath, type RouteView } from "@/lib/routes";
 
-// The 3D hero and the category carousel are loaded after the quiz shell, so the page is usable sooner on phones.
-const Hero3D = lazy(() => import("@/components/quiz/Hero3D"));
+// The category carousel is loaded after the quiz shell, so the page is usable sooner on phones.
 const CategoryCarousel = lazy(() => import("@/components/quiz/CategoryCarousel"));
 
 type Stage = "setup" | "play" | "results";
@@ -182,10 +182,6 @@ export default function Home() {
   const goTo = useCallback((target: RouteView) => navigate(ROUTES[target]), [navigate]);
 
   const reduceMotion = useReducedMotion();
-  const { scrollY } = useScroll();
-  const auroraOneY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : 260]);
-  const auroraTwoY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : -220]);
-  const gridY = useTransform(scrollY, [0, 1600], [0, reduceMotion ? 0 : 120]);
 
   // ----- Persistence -----
   useEffect(() => { saveHistory(history); }, [history]);
@@ -286,7 +282,7 @@ export default function Home() {
     const seen = loadSeenAchievements();
     const fresh = newlyEarned(earned, seen);
     if (!fresh.length) return;
-    if (!firstRun) fresh.forEach((achievement) => toast.success(`${achievement.emoji} Badge obtenu : ${achievement.title}`, { description: achievement.description }));
+    if (!firstRun) fresh.forEach((achievement) => toast.success(`Badge obtenu : ${achievement.title}`, { description: achievement.description }));
     saveSeenAchievements(new Set([...seen, ...earned]));
   }, [earned]);
 
@@ -658,7 +654,7 @@ export default function Home() {
   useEffect(() => {
     if (view === "results" && isHighScore(resultScore, totalForResult)) {
       const timer = window.setTimeout(() => {
-        void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#33e6ff", "#9c7cff", "#ff54ca", "#f8fbff"], disableForReducedMotion: true })).catch(() => undefined);
+        void import("canvas-confetti").then(({ default: confetti }) => confetti({ particleCount: 150, spread: 74, startVelocity: 38, origin: { y: 0.58 }, colors: ["#0f3e17", "#b1dbb8", "#b6ced5", "#e1f4df"], disableForReducedMotion: true })).catch(() => undefined);
       }, 420);
       return () => window.clearTimeout(timer);
     }
@@ -757,17 +753,14 @@ export default function Home() {
   const timerText = isExam ? formatDuration(examLeft) : perQuestion ? `00:${secondsLeft.toString().padStart(2, "0")}` : "∞";
   const urgent = isExam ? examLeft <= 60 : perQuestion != null && secondsLeft <= Math.min(8, Math.round(perQuestion / 3));
   const currentBookmarked = currentQuestion ? study.bookmarks.includes(currentQuestion.id) : false;
+  const heroQuestion = questionBank.find((question) => question.categoryId === selectedCategoryId && question.options.length >= 3) ?? questionBank[0];
 
   return (
     <main className="quiz-app-shell">
-      <ScrollProgress />
-      <motion.div className="aurora aurora-one" style={{ y: auroraOneY }} />
-      <motion.div className="aurora aurora-two" style={{ y: auroraTwoY }} />
-      <motion.div className="dot-matrix" style={{ y: gridY }} />
       <a className="skip-link" href="#contenu">Aller au contenu</a>
-      <header className="site-header glass-panel">
+      <header className="site-header">
         <button className="brand-mark" onClick={resetToSetup} aria-label="Retour à l’accueil F93 Quiz">
-          <span className="brand-orb"><Sparkles size={17} /></span>
+          <span className="brand-orb"><BrandSprig size={18} /></span>
           <span><strong>F93</strong><em>Quiz</em></span>
         </button>
         <nav aria-label="Navigation principale">
@@ -788,13 +781,12 @@ export default function Home() {
         {view === "setup" && (
           <motion.section key="setup" className="setup-flow" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.38 }}>
             <section className="hero-band" aria-labelledby="hero-title">
-              <div className="hero-floor" aria-hidden="true" />
               <div className="hero-copy">
-                <p className="eyebrow"><Zap size={14} /> Révision clinique ciblée</p>
+                <p className="eyebrow">Révision clinique ciblée</p>
                 <h1 id="hero-title">Affûtez votre jugement.<br /><span>Maîtrisez la prochaine question.</span></h1>
                 <p className="hero-summary">Une expérience de quiz précise pour réviser avec calme et efficacité. Choisissez une catégorie, réglez le niveau et le chrono, puis lancez une série ciblée.</p>
                 <div className="hero-actions">
-                  <Magnetic><button className="launch-button hero-cta" onClick={() => scrollToId("configurer")}>Configurer ma série <ArrowRight size={18} /></button></Magnetic>
+                  <button className="launch-button hero-cta" onClick={() => scrollToId("configurer")}>Configurer ma série <ArrowRight size={18} /></button>
                   <button className="secondary-button hero-secondary" onClick={startDaily}><CalendarDays size={16} />Défi du jour</button>
                 </div>
                 <div className="hero-metrics">
@@ -803,8 +795,7 @@ export default function Home() {
                   <span><strong>{streakDays} j</strong> de suite</span>
                 </div>
               </div>
-              <Suspense fallback={<div className="hero-stage" aria-hidden="true" />}><Hero3D /></Suspense>
-              <button className="scroll-cue" onClick={() => scrollToId("categories")} aria-label="Défiler vers les catégories"><span /></button>
+              <HeroVisual question={heroQuestion} axes={categories.map((category) => category.name)} timerLabel={timerLabel} />
             </section>
 
             <Reveal as="section" className="carousel-band" id="categories">
@@ -816,7 +807,7 @@ export default function Home() {
 
             <section className="console-band" id="configurer" aria-label="Préparer la série">
               <Reveal className="console-reveal">
-                <TiltCard className="launch-console glass-panel" max={3}>
+                <div className="launch-console panel">
                 <div className="console-head"><div><span className="console-kicker">Nouvelle session ciblée</span><h2>Préparez votre série</h2></div><span className="pulse-chip">Prêt</span></div>
                 <label className="field-label" htmlFor="player-name">Identité du joueur</label>
                 <input id="player-name" className="player-input" value={playerName} onChange={(event) => setPlayerName(event.target.value)} onBlur={() => setPlayerName((current) => cleanPlayerName(current) || DEFAULT_PLAYER_NAME)} maxLength={30} placeholder="Votre nom" autoComplete="nickname" aria-describedby="player-name-help" aria-invalid={!nameCheck.ok} />
@@ -853,30 +844,30 @@ export default function Home() {
                 </div>
                 <label className="check-row"><input type="checkbox" checked={settings.shuffle} onChange={(event) => updateSettings({ shuffle: event.target.checked })} /><span>Mélanger l’ordre des questions et des réponses</span></label>
                 <button className="launch-button" onClick={beginQuiz} disabled={isStarting || plannedCount === 0}>{isStarting ? "Préparation de votre série…" : plannedCount === 0 ? "Aucune question dans cette catégorie" : `Démarrer une série de ${plannedCount} question${plannedCount > 1 ? "s" : ""}`} <ArrowRight size={18} /></button>
-                </TiltCard>
+                </div>
               </Reveal>
               <div className="steps-panel">
                 <div className="special-modes">
-                  <div className="glass-panel goal-card" aria-label="Objectif du jour">
+                  <div className="panel goal-card" aria-label="Objectif du jour">
                     <div className="goal-ring" style={{ "--goal": `${goalPercent}%` } as React.CSSProperties} aria-hidden="true"><span>{answeredToday}</span></div>
                     <div><strong>Objectif du jour : {answeredToday} / {settings.dailyGoal} questions</strong><small>{answeredToday >= settings.dailyGoal ? "Objectif atteint, bravo !" : `Encore ${settings.dailyGoal - answeredToday} pour l’atteindre.`} <Flame size={12} /> {streakDays} jour{streakDays > 1 ? "s" : ""} de suite</small></div>
                   </div>
-                  <button type="button" className="glass-panel mode-card" onClick={startDaily}>
+                  <button type="button" className="panel mode-card" onClick={startDaily}>
                     <CalendarDays size={20} /><span><strong>Défi du jour</strong><small>{dailyDone ? `Fait aujourd’hui : ${dailyDone.score}/${dailyDone.total}. Rejouer ?` : `Les mêmes ${Math.min(5, questionBank.length)} questions pour tout le monde aujourd’hui.`}</small></span><ArrowRight size={16} />
                   </button>
-                  <button type="button" className="glass-panel mode-card" onClick={startExam}>
+                  <button type="button" className="panel mode-card" onClick={startExam}>
                     <GraduationCap size={20} /><span><strong>Examen blanc</strong><small>{examPreview.questions.length} questions mélangées, sans correction avant la fin, {Math.round(examPreview.totalSeconds / 60)} min au total.</small></span><ArrowRight size={16} />
                   </button>
                 </div>
                 <p className="eyebrow">Comment ça marche</p>
                 <h2>Trois gestes, une révision nette.</h2>
                 <ol className="steps-list">
-                  {howItWorks.map((step, index) => <Reveal as="li" key={step.title} delay={index * 0.08}><TiltCard className="step-card" max={5}><span className="step-index">0{index + 1}</span><StepArt kind={step.art} /><div><strong>{step.title}</strong><p>{step.text}</p></div></TiltCard></Reveal>)}
+                  {howItWorks.map((step, index) => <Reveal as="li" key={step.title} delay={index * 0.08}><div className="step-card"><span className="step-index">0{index + 1}</span><StepArt kind={step.art} /><div><strong>{step.title}</strong><p>{step.text}</p></div></div></Reveal>)}
                 </ol>
               </div>
             </section>
 
-            <Reveal as="section" className="stats-band glass-panel" aria-label="F93 Quiz en chiffres">
+            <Reveal as="section" className="stats-band" aria-label="F93 Quiz en chiffres">
               <div><strong><AnimatedCounter value={categories.length} /></strong><span>axes cliniques</span></div>
               <div><strong><AnimatedCounter value={questionBank.length} /></strong><span>questions disponibles</span></div>
               <div><strong><AnimatedCounter value={history.length} /></strong><span>séries enregistrées</span></div>
@@ -953,31 +944,22 @@ export default function Home() {
 
         {view === "play" && !currentQuestion && (
           <motion.section key="play-empty" className="data-layout" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <div className="empty-state glass-panel"><Target size={26} /><strong>Aucune série en cours.</strong><span>Choisissez une catégorie et lancez une série.</span><button className="secondary-button" onClick={resetToSetup}>Préparer une série</button></div>
+            <div className="empty-state panel"><Target size={26} /><strong>Aucune série en cours.</strong><span>Choisissez une catégorie et lancez une série.</span><button className="secondary-button" onClick={resetToSetup}>Préparer une série</button></div>
           </motion.section>
         )}
 
         {view === "results" && (
           <motion.section key="results" className="results-layout" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-            <div className="result-orbit orbit-one" /><div className="result-orbit orbit-two" />
-            <div className="result-card glass-panel">
-              <p className="eyebrow"><Trophy size={14} /> {session ? MODE_LABELS[session.mode] : "Série"} terminée</p>
-              <div className="medal-scene" aria-hidden="true">
-                <div className="medal-sway">
-                <motion.div className={`medal-coin ${grade.tone}`} initial={reduceMotion ? false : { rotateY: -540, scale: 0.4, opacity: 0 }} animate={{ rotateY: 0, scale: 1, opacity: 1 }} transition={{ duration: 1.4, ease: [0.16, 1, 0.3, 1] }}>
-                  <span className="medal-face medal-front"><Crown size={27} /><span>{grade.label}</span></span>
-                  <span className="medal-face medal-back"><strong>{resultPercentage}%</strong></span>
-                  <span className="medal-rim" />
-                </motion.div>
-                </div>
-              </div>
+            <div className="result-card panel">
+              <p className="eyebrow">{session ? MODE_LABELS[session.mode] : "Série"} terminée</p>
+              <GradeSeal tone={grade.tone} percentage={resultPercentage} label={grade.label} />
               <p className="sr-only">Mention : {grade.label}</p>
               <h1><AnimatedCounter value={resultScore} duration={0.9} /><em> / {sessionQuestions.length}</em></h1>
               <p className="result-message">{grade.message}</p>
               <p className="result-context">{resultCategoryLabel}{lastRecord?.difficulty ? ` · ${lastRecord.difficulty}` : ""}</p>
               <div className="result-stats"><span><strong><AnimatedCounter value={resultPercentage} suffix="%" /></strong>précision</span><span><strong>{formatDuration(elapsedSeconds)}</strong>temps de concentration</span><span><strong>{previousBest ? `${percentageFor(previousBest.score, previousBest.total)}%` : "—"}</strong>record précédent{lastRecord?.difficulty ? ` (${lastRecord.difficulty})` : ""}</span></div>
-              {newRecord && <div className="high-score-banner"><Sparkles size={17} /><span>Nouveau record personnel pour {resultCategoryLabel}{lastRecord?.difficulty ? ` en ${lastRecord.difficulty}` : ""} !</span></div>}
-              {!newRecord && isHighScore(resultScore, sessionQuestions.length) && <div className="high-score-banner"><Sparkles size={17} /><span>Excellent résultat : il rejoint votre historique{!offline && session?.mode === "standard" ? " et le classement en direct" : ""}.</span></div>}
+              {newRecord && <div className="high-score-banner"><Award size={17} /><span>Nouveau record personnel pour {resultCategoryLabel}{lastRecord?.difficulty ? ` en ${lastRecord.difficulty}` : ""} !</span></div>}
+              {!newRecord && isHighScore(resultScore, sessionQuestions.length) && <div className="high-score-banner"><Award size={17} /><span>Excellent résultat : il rejoint votre historique{!offline && session?.mode === "standard" ? " et le classement en direct" : ""}.</span></div>}
               {resultBreakdown.length > 1 && (
                 <div className="breakdown">
                   <p className="mini-label">Résultat par catégorie</p>
@@ -985,7 +967,7 @@ export default function Home() {
                 </div>
               )}
               <p className="goal-line"><Target size={14} /> Objectif du jour : {answeredToday} / {settings.dailyGoal} questions{answeredToday >= settings.dailyGoal ? " — atteint !" : ""}</p>
-              <div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><Magnetic className="magnetic-fill"><button className="primary-button" onClick={replay}><RotateCcw size={17} />Rejouer</button></Magnetic></div>
+              <div className="result-actions"><button className="secondary-button" onClick={shareScore}><Share2 size={17} />Partager le score</button><button className="primary-button" onClick={replay}><RotateCcw size={17} />Rejouer</button></div>
               <div className="result-actions result-actions-secondary">
                 {missedInSession.length > 0 && <button className="secondary-button" onClick={retryMistakes}><Target size={17} />Refaire mes erreurs ({missedInSession.length})</button>}
                 <button className="secondary-button" onClick={() => void shareImage()}><ImageIcon size={17} />Image du résultat</button>
@@ -1024,40 +1006,40 @@ export default function Home() {
         {view === "study" && (
           <motion.section key="study" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <div className="data-heading">
-              <div><p className="eyebrow"><Layers size={14} /> Révision personnelle</p><h1>Réviser</h1><p>Vos erreurs, vos questions « À revoir » et la révision espacée, gardées sur cet appareil.</p></div>
+              <div><p className="eyebrow">Révision personnelle</p><h1>Réviser</h1><p>Vos erreurs, vos questions « À revoir » et la révision espacée, gardées sur cet appareil.</p></div>
             </div>
             {flashcardIds ? (
               <Flashcards questions={flashcardQuestions} categoryName={categoryName} onResult={flashcardResult} onExit={() => setFlashcardIds(null)} />
             ) : (
               <>
                 <div className="study-grid">
-                  <div className="glass-panel study-card">
+                  <div className="panel study-card">
                     <span className="study-count">{mistakeList.length}</span>
                     <strong>Mes erreurs</strong>
                     <p>Questions manquées. Une erreur sort de la liste après deux bonnes réponses de suite.</p>
                     <button className="secondary-button" onClick={() => startFromIds("mistakes", mistakeList)} disabled={!mistakeList.length}><Target size={16} />Revoir mes erreurs</button>
                   </div>
-                  <div className="glass-panel study-card">
+                  <div className="panel study-card">
                     <span className="study-count">{bookmarkList.length}</span>
                     <strong>À revoir</strong>
                     <p>Les questions que vous avez marquées pendant une série.</p>
                     <button className="secondary-button" onClick={() => startFromIds("bookmarks", bookmarkList)} disabled={!bookmarkList.length}><Bookmark size={16} />Jouer ces questions</button>
                   </div>
-                  <div className="glass-panel study-card">
+                  <div className="panel study-card">
                     <span className="study-count">{dueList.length}</span>
                     <strong>Révision espacée</strong>
                     <p>Boîtes de Leitner : une question réussie revient après {LEITNER_INTERVAL_DAYS.slice(1).join(", ")} jours.</p>
                     <ol className="leitner-boxes" aria-label="Questions par boîte">{boxes.map((count, index) => <li key={index}><span>Boîte {index + 1}</span><strong>{count}</strong></li>)}</ol>
                     <button className="secondary-button" onClick={() => startFromIds("leitner", dueList)} disabled={!dueList.length}><RotateCcw size={16} />{dueList.length ? `Réviser ${dueList.length} question${dueList.length > 1 ? "s" : ""} dues` : "Rien à réviser aujourd’hui"}</button>
                   </div>
-                  <div className="glass-panel study-card">
+                  <div className="panel study-card">
                     <span className="study-count">{new Set([...dueList, ...bookmarkList, ...mistakeList]).size}</span>
                     <strong>Cartes mémoire</strong>
                     <p>Question au recto, réponse et explication au verso. Sans chrono.</p>
                     <button className="primary-button compact" onClick={openFlashcards} disabled={!dueList.length && !bookmarkList.length && !mistakeList.length}><Layers size={16} />Ouvrir les cartes</button>
                   </div>
                 </div>
-                <div className="glass-panel bank-card">
+                <div className="panel bank-card">
                   <h2>Banque de questions</h2>
                   <p>{questionBank.length} questions disponibles ({baseBank.source === "remote" ? "chargées en ligne" : baseBank.source === "cache" ? "copie gardée hors ligne" : "questions intégrées"}{packs.length ? ` + ${packs.reduce((sum, pack) => sum + pack.questions.length, 0)} importées` : ""}).</p>
                   <ul className="bank-counts">{categories.map((category) => <li key={category.id}><span>{category.name}</span><strong>{questionCountLabel(category.questionCount)}</strong></li>)}</ul>
@@ -1071,10 +1053,10 @@ export default function Home() {
         {view === "leaderboard" && (
           <motion.section key="leaderboard" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <div className="data-heading">
-              <div><p className="eyebrow"><Users size={14} /> {offline ? "Classement de cet appareil" : "Classement en direct"}</p><h1>Classement</h1><p>{offline ? "Les séries jouées sur cet appareil, de la plus précise à la plus rapide." : "Les sessions les plus rapides et les plus précises apparaissent en premier. Les nouveaux scores s’affichent en direct."}</p></div>
+              <div><p className="eyebrow">{offline ? "Classement de cet appareil" : "Classement en direct"}</p><h1>Classement</h1><p>{offline ? "Les séries jouées sur cet appareil, de la plus précise à la plus rapide." : "Les sessions les plus rapides et les plus précises apparaissent en premier. Les nouveaux scores s’affichent en direct."}</p></div>
               <div className="live-indicator"><span className="status-dot" />{offline ? "Hors ligne" : dataStatus === "loading" ? "Connexion" : "Synchronisé"}</div>
             </div>
-            {offline && <div className="offline-note glass-panel" role="status"><WifiOff size={18} /><span><strong>Mode hors ligne</strong>{isSupabaseReady ? "Le classement en ligne ne répond pas. Ce classement local est construit avec l’historique de cet appareil." : "Aucun classement en ligne n’est configuré. Ce classement local est construit avec l’historique de cet appareil."}</span>{isSupabaseReady && <button className="secondary-button compact" onClick={() => void loadRemoteData()}>Réessayer la connexion</button>}</div>}
+            {offline && <div className="offline-note panel" role="status"><WifiOff size={18} /><span><strong>Mode hors ligne</strong>{isSupabaseReady ? "Le classement en ligne ne répond pas. Ce classement local est construit avec l’historique de cet appareil." : "Aucun classement en ligne n’est configuré. Ce classement local est construit avec l’historique de cet appareil."}</span>{isSupabaseReady && <button className="secondary-button compact" onClick={() => void loadRemoteData()}>Réessayer la connexion</button>}</div>}
             <div className="leader-filters" role="group" aria-label="Filtres du classement">
               <label><span>Catégorie</span><select value={leaderFilter.categoryId} onChange={(event) => setLeaderFilter((current) => ({ ...current, categoryId: event.target.value }))}><option value={NO_CATEGORY_FILTER}>Toutes</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}<option value={ALL_CATEGORIES}>Séries mélangées</option></select></label>
               <label><span>Niveau</span><select value={leaderFilter.difficulty} onChange={(event) => setLeaderFilter((current) => ({ ...current, difficulty: event.target.value as LeaderboardFilter["difficulty"] }))}><option value="all">Tous</option>{DIFFICULTIES.map((item) => <option key={item} value={item}>{item}</option>)}</select></label>
@@ -1084,7 +1066,7 @@ export default function Home() {
               </div>
             </div>
             {(offline || dataStatus === "ready") && rankedRecords.length > 0 && <Podium records={rankedRecords.slice(0, 3)} categoryName={categoryName} />}
-            <div className="leaderboard-panel glass-panel">
+            <div className="leaderboard-panel panel">
               {!offline && dataStatus === "loading" ? <div className="empty-state"><Activity className="loading-glyph" size={26} /><strong>Synchronisation des derniers scores…</strong><span>Chargement des résultats actuels.</span></div>
                 : rankedRecords.length === 0 ? <div className="empty-state"><Trophy size={26} /><strong>{leaderboardSource.length ? "Aucun score pour ces filtres." : "Le classement attend son premier score."}</strong><span>{leaderboardSource.length ? "Changez la catégorie, le niveau ou la période." : "Terminez une série ciblée pour établir la première place."}</span></div>
                 : <ol className="leader-list" aria-label="Meilleurs scores">{rankedRecords.slice(0, 10).map((record, index) => {
@@ -1104,7 +1086,7 @@ export default function Home() {
         {view === "history" && (
           <motion.section key="history" className="data-layout" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             <div className="data-heading">
-              <div><p className="eyebrow"><History size={14} /> Progression personnelle</p><h1>Votre historique de scores</h1><p>Chaque série terminée est conservée sur cet appareil pour rendre vos progrès visibles.</p></div>
+              <div><p className="eyebrow">Progression personnelle</p><h1>Votre historique de scores</h1><p>Chaque série terminée est conservée sur cet appareil pour rendre vos progrès visibles.</p></div>
               <button className="primary-button compact" onClick={() => goTo("setup")}><Play size={16} />Démarrer une série</button>
             </div>
             <div className="history-tools" role="group" aria-label="Exporter, importer ou effacer l’historique">
@@ -1116,19 +1098,19 @@ export default function Home() {
             </div>
             <div className="history-grid">
               <div className="history-aside">
-                <div className="personal-best glass-panel">
+                <div className="personal-best panel">
                   <span className="mini-label">Meilleur score</span>
                   <strong>{personalBest ? <AnimatedCounter value={percentageFor(personalBest.score, personalBest.total)} suffix="%" /> : "—"}</strong>
                   <p>{personalBest ? `${categoryName(personalBest.categoryId)} · ${formatDuration(personalBest.durationSeconds)}` : "Terminez une série pour établir votre référence."}</p>
                 </div>
                 {history.length > 0 && (
-                  <div className="trend-card glass-panel">
+                  <div className="trend-card panel">
                     <div className="trend-head"><span className="mini-label">Tendance récente</span><span className="trend-delta">{history.length} série{history.length > 1 ? "s" : ""} · moyenne <AnimatedCounter value={averageAccuracy} suffix=" %" /></span></div>
                     <ScoreSparkline values={trendValues} label={`Précision des ${trendValues.length} dernières séries : ${trendValues.join(" %, ")} %`} />
                   </div>
                 )}
               </div>
-              <div className="history-panel glass-panel">
+              <div className="history-panel panel">
                 {history.length === 0 ? <div className="empty-state"><Activity size={26} /><strong>Votre premier résultat apparaîtra ici.</strong><span>Choisissez une catégorie et démarrez une série ciblée.</span></div>
                   : history.slice(0, 50).map((record, index) => <motion.div className="history-row" key={record.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(index, 8) * 0.04 }}><span className={`row-topic ${categoryForId(record.categoryId).accent}`}>{categoryName(record.categoryId)}</span><div><strong>{percentageFor(record.score, record.total)}% de précision</strong><small>{new Date(record.createdAt).toLocaleDateString("fr-FR", { month: "short", day: "numeric" })} · {formatDuration(record.durationSeconds)}{record.difficulty ? ` · ${record.difficulty}` : ""}{record.mode && record.mode !== "standard" ? ` · ${MODE_LABELS[record.mode]}` : ""}</small></div><span className={`history-grade grade-${gradeForScore(record.score, record.total).tone}`}>{gradeForScore(record.score, record.total).label}</span></motion.div>)}
               </div>

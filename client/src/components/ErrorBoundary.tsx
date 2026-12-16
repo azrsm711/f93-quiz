@@ -24,7 +24,7 @@ class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <main className="quiz-app-shell not-found">
-          <div className="empty-state glass-panel" role="alert">
+          <div className="empty-state panel" role="alert">
             <AlertTriangle size={40} />
             <h1>Une erreur inattendue est survenue.</h1>
             <span>Vos scores et révisions sont gardés sur cet appareil. Rechargez la page pour continuer.</span>

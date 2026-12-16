@@ -3,24 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#070811" />
+    <meta name="theme-color" content="#fffefc" />
     <meta name="description" content="F93 Quiz — révision clinique ciblée et premium." />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <title>F93 Quiz — Révision clinique ciblée</title>
     <script>
       // Apply the saved theme and text size before the first paint (no flash).
       try {
         var t = localStorage.getItem("f93-quiz-theme");
-        if (t === "light") document.documentElement.classList.add("light");
-        else document.documentElement.classList.add("dark");
+        if (t === "dark") document.documentElement.classList.add("dark");
+        else document.documentElement.classList.add("light");
         var s = Number(localStorage.getItem("f93-quiz-text-scale"));
         if (s >= 0.85 && s <= 1.4) document.documentElement.style.setProperty("--text-scale", String(s));
-      } catch (e) { document.documentElement.classList.add("dark"); }
+      } catch (e) { document.documentElement.classList.add("light"); }
     </script>
   </head>
   <body>

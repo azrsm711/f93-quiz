@@ -43,7 +43,7 @@ export default function Flashcards({ questions, categoryName, onResult, onExit }
         <span>Carte {index + 1} / {questions.length}</span>
         <span>{reviewed} revue{reviewed > 1 ? "s" : ""} · {Object.values(done).filter(Boolean).length} sue{Object.values(done).filter(Boolean).length > 1 ? "s" : ""}</span>
       </div>
-      <button type="button" className={`flash-card glass-panel ${flipped ? "is-flipped" : ""}`} onClick={() => setFlipped((value) => !value)} aria-label={flipped ? "Carte retournée : réponse visible. Activer pour revoir la question." : "Retourner la carte pour voir la réponse"}>
+      <button type="button" className={`flash-card panel ${flipped ? "is-flipped" : ""}`} onClick={() => setFlipped((value) => !value)} aria-label={flipped ? "Carte retournée : réponse visible. Activer pour revoir la question." : "Retourner la carte pour voir la réponse"}>
         <span className="flash-face flash-front" aria-hidden={flipped}>
           <small>{categoryName(card.categoryId)} · {card.difficulty}</small>
           <strong className="scalable-text">{card.prompt}</strong>

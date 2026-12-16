@@ -42,7 +42,6 @@ export default defineConfig(({ mode }) => {
           // Split the big libraries so the quiz itself downloads and parses first on phones.
           manualChunks(id: string) {
             if (!id.includes("node_modules")) return undefined;
-            if (id.includes("/three/")) return "three";
             if (id.includes("@supabase")) return "supabase";
             if (id.includes("framer-motion") || id.includes("motion-dom") || id.includes("motion-utils")) return "motion";
             if (id.includes("embla-carousel")) return "carousel";

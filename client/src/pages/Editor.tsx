@@ -69,7 +69,7 @@ export default function Editor() {
           <button className="secondary-button compact" onClick={() => navigate("/")}><ArrowLeft size={16} />Retour au quiz</button>
         </div>
         <div className="editor-grid">
-          <form className="glass-panel editor-form" onSubmit={(event) => { event.preventDefault(); save(); }}>
+          <form className="panel editor-form" onSubmit={(event) => { event.preventDefault(); save(); }}>
             <div className="editor-row">
               <label><span>Catégorie</span><select value={current.categoryId} onChange={(event) => setCurrent((draft) => ({ ...draft, categoryId: event.target.value, id: editingIndex === null ? `${event.target.value}-${nextNumber(event.target.value)}` : draft.id }))}>{seedCategories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
               <label><span>Niveau</span><select value={current.difficulty} onChange={(event) => set("difficulty", event.target.value as Difficulty)}>{DIFFICULTIES.map((item) => <option key={item}>{item}</option>)}</select></label>
@@ -88,7 +88,7 @@ export default function Editor() {
             <p className={check.question ? "field-help" : "field-error"} role="status">{check.question ? "Question valide." : `À compléter : ${check.error}`}</p>
             <button type="submit" className="primary-button compact" disabled={!check.question || duplicate}><Plus size={16} />{editingIndex === null ? "Ajouter aux brouillons" : "Mettre à jour"}</button>
           </form>
-          <div className="glass-panel editor-list">
+          <div className="panel editor-list">
             <h2>Brouillons ({drafts.length})</h2>
             <ul>
               {drafts.map((draft, index) => <li key={`${draft.id}-${index}`}><button type="button" className="inline-link" onClick={() => { setEditingIndex(index); setCurrent(draft); }}>{draft.id} · {draft.prompt.slice(0, 60) || "(sans énoncé)"}</button><button type="button" className="icon-button" aria-label={`Supprimer ${draft.id}`} onClick={() => setDrafts((list) => list.filter((_, itemIndex) => itemIndex !== index))}><Trash2 size={15} /></button></li>)}

@@ -17,20 +17,10 @@ export default function ScoreSparkline({ values, label }: { values: number[]; la
 
   return (
     <svg className="sparkline" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}>
-      <defs>
-        <linearGradient id="spark-stroke" x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0%" stopColor="#42e8ff" />
-          <stop offset="100%" stopColor="#ff7cd9" />
-        </linearGradient>
-        <linearGradient id="spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#7d6bff" stopOpacity=".35" />
-          <stop offset="100%" stopColor="#7d6bff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[25, 50, 75].map((mark) => <line key={mark} x1={pad} x2={width - pad} y1={y(mark)} y2={y(mark)} stroke="rgba(201,214,255,.1)" strokeDasharray="3 5" />)}
-      <path d={area} fill="url(#spark-fill)" />
-      <motion.path d={line} fill="none" stroke="url(#spark-stroke)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeOut" }} />
-      <circle cx={last[0]} cy={last[1]} r="4" fill="#ff7cd9" />
+      {[25, 50, 75].map((mark) => <line key={mark} className="spark-grid" x1={pad} x2={width - pad} y1={y(mark)} y2={y(mark)} strokeDasharray="2 5" />)}
+      <path className="spark-area" d={area} />
+      <motion.path className="spark-line" d={line} fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeOut" }} />
+      <circle className="spark-dot" cx={last[0]} cy={last[1]} r="3.5" />
     </svg>
   );
 }
