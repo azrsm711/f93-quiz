@@ -20,6 +20,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Known vulnerabilities (report, all packages)
+        continue-on-error: true
+        run: pnpm audit
       - name: Type check
         run: pnpm check
       - name: Tests
