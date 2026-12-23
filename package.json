@@ -20,7 +20,7 @@
     "embla-carousel-react": "^8.6.0",
     "express": "^4.22.3",
     "framer-motion": "^12.23.22",
-    "lucide-react": "^0.453.0",
+    "lucide-react": "^1.94.0",
     "nanoid": "^5.1.5",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
