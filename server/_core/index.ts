@@ -52,8 +52,10 @@ async function startServer() {
     console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
-  server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
+  // In development Vite runs inside this server, so only this computer may reach it.
+  const host = process.env.HOST || (process.env.NODE_ENV === "development" ? "localhost" : "0.0.0.0");
+  server.listen(port, host, () => {
+    console.log(`Server running on http://${host}:${port}/`);
   });
 }
 

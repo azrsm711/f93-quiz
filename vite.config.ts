@@ -53,7 +53,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      host: true,
+      // Only this computer can reach the dev server. Never expose it to the network
+      // (--host): see GHSA-p4f5-76q4-ffq7.
+      host: "localhost",
       allowedHosts: ["localhost", "127.0.0.1"],
       fs: {
         strict: true,
